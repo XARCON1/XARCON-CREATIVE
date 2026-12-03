@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import "../styles/client-marquee.css";
 
 const clients = [
@@ -36,8 +37,18 @@ function ClientGroup({ duplicate = false }: { duplicate?: boolean }) {
 }
 
 export default function ClientMarquee() {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const section = ref.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      section.dataset.marqueeVisible = String(entry.isIntersecting);
+    });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <section id="proyectos" className="client-showcase" aria-labelledby="client-showcase-title" style={{ scrollMarginTop: 115 }}>
+    <section ref={ref} data-marquee-visible="false" id="proyectos" className="client-showcase" aria-labelledby="client-showcase-title" style={{ scrollMarginTop: 115 }}>
       <div className="client-showcase-head wrap">
         <span className="client-showcase-kicker">PROYECTOS / CONEXIONES REALES</span>
         <div className="client-showcase-copy">

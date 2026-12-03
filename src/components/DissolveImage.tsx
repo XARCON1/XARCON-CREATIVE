@@ -44,9 +44,20 @@ export default function DissolveImage(props: ImgHTMLAttributes<HTMLImageElement>
     const img = imageRef.current, canvas = canvasRef.current;
     const surface = img?.parentElement;
     if (!img || !canvas || !surface || reduced) return;
+    setReady(false);
+    // Native images remain available and fully styled before GPU initialization.
+    let cleanup: (() => void) | undefined;
+    let initialized = false;
+    const start = () => {
+      if (initialized) return;
+      initialized = true;
+      gate.disconnect();
+      cleanup = initialize();
+    };
+    const initialize = () => {
     const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "low-power" });
     if (!gl) return mountImageFallback(img, canvas, setReady);
-    let frame = 0, visible = false, loaded = false, disposed = false;
+    let frame = 0, visible = true, loaded = false, disposed = false;
     let width = 1, height = 1, strength = 0, target = 0;
     let px = .5, py = .5, tx = .5, ty = .5, lastTouch = 0;
     const shaders: WebGLShader[] = [];
@@ -100,13 +111,16 @@ export default function DissolveImage(props: ImgHTMLAttributes<HTMLImageElement>
     const request = () => { if (!frame && !disposed) frame = requestAnimationFrame(draw); };
     const resize = () => {
       width = img.clientWidth; height = img.clientHeight;
-      if (!width || !height) return;
+      if (!width || !height || !loaded) return;
       const ratio = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.25 : 1.5);
-      canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+      const w = Math.round(width * ratio), h = Math.round(height * ratio);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w; canvas.height = h;
+      }
       request();
     };
     const load = () => {
-      if (!img.complete || !img.naturalWidth || disposed) return;
+      if (!visible || loaded || !img.complete || !img.naturalWidth || disposed) return;
       try {
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -127,7 +141,7 @@ export default function DissolveImage(props: ImgHTMLAttributes<HTMLImageElement>
     const leave = () => { target = 0; request(); };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (visible) { load(); request(); } else { cancelAnimationFrame(frame); frame = 0; strength = 0; target = 0; }
+      if (visible) { if (!loaded) load(); resize(); request(); } else { cancelAnimationFrame(frame); frame = 0; strength = 0; target = 0; }
     }, { rootMargin: "100px" });
     const sizeObserver = new ResizeObserver(resize);
     observer.observe(surface); sizeObserver.observe(img);
@@ -148,6 +162,20 @@ export default function DissolveImage(props: ImgHTMLAttributes<HTMLImageElement>
       surface.removeEventListener("pointercancel", leave); surface.removeEventListener("touchmove", touch); surface.removeEventListener("touchend", leave);
       canvas.removeEventListener("webglcontextlost", lost);
       gl.deleteTexture(texture); gl.deleteBuffer(buffer); gl.deleteProgram(program); shaders.forEach(shader => gl.deleteShader(shader));
+    };
+    };
+    const gate = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) start();
+    }, { rootMargin: "160px" });
+    gate.observe(surface);
+    // Keyboard / pointer interaction can initialize immediately if needed.
+    surface.addEventListener("pointerenter", start, { once: true, passive: true });
+    surface.addEventListener("focusin", start, { once: true });
+    return () => {
+      gate.disconnect();
+      surface.removeEventListener("pointerenter", start);
+      surface.removeEventListener("focusin", start);
+      cleanup?.();
     };
   }, [props.src, reduced]);
   return <>

@@ -120,11 +120,15 @@ export function mountWorld(host: HTMLDivElement, reduced: boolean) {
     request();
   };
   const resize = () => {
-    width = window.innerWidth; height = window.innerHeight;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 768 ? 1 : 1.4));
-    renderer.setSize(width, height);
-    uniforms.uResolution.value.set(canvas.width, canvas.height);
-    camera.aspect = width / height; camera.updateProjectionMatrix();
+    const nextWidth = window.innerWidth, nextHeight = window.innerHeight;
+    const ratio = Math.min(window.devicePixelRatio || 1, nextWidth < 768 ? 1 : 1.4);
+    if (width !== nextWidth || height !== nextHeight || renderer.getPixelRatio() !== ratio) {
+      width = nextWidth; height = nextHeight;
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(width, height);
+      uniforms.uResolution.value.set(canvas.width, canvas.height);
+      camera.aspect = width / height; camera.updateProjectionMatrix();
+    }
     start = root.getBoundingClientRect().top + window.scrollY;
     heroHeight = root.querySelector(".hero")?.clientHeight || 820;
     extent = Math.max(1, root.offsetHeight - height - heroHeight * 0.25);

@@ -34,11 +34,15 @@ export function mountWorldFallback(host: HTMLDivElement, reduced: boolean) {
   function request() { if (!frame && !disposed && !document.hidden) frame = requestAnimationFrame(draw); }
   const scroll = () => { target = Math.max(0, Math.min(1, (window.scrollY - start - hero * .25) / extent)); request(); };
   const resize = () => {
-    width = innerWidth; height = innerHeight;
-    const ratio = Math.min(devicePixelRatio || 1, width < 768 ? 1 : 1.25);
-    canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    camera.aspect = width / height; camera.updateProjectionMatrix();
+    const nextWidth = innerWidth, nextHeight = innerHeight;
+    const ratio = Math.min(devicePixelRatio || 1, nextWidth < 768 ? 1 : 1.25);
+    const pixelWidth = Math.round(nextWidth * ratio), pixelHeight = Math.round(nextHeight * ratio);
+    if (width !== nextWidth || height !== nextHeight || canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      width = nextWidth; height = nextHeight;
+      canvas.width = pixelWidth; canvas.height = pixelHeight;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      camera.aspect = width / height; camera.updateProjectionMatrix();
+    }
     start = root.getBoundingClientRect().top + scrollY;
     hero = root.querySelector(".hero")?.clientHeight || 820;
     extent = Math.max(1, root.offsetHeight - height - hero * .25); scroll();

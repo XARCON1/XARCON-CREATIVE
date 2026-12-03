@@ -12,6 +12,7 @@ const escape = (s) =>
 for (const page of Object.values(pages)) {
   if (page.path === "/") continue;
   const html = base
+    .replace(/<link\b[^>]*\bdata-home-preload\b[^>]*>\s*/g, "")
     .replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/, (full, json) => {
       const schema = JSON.parse(json);
       schema["@graph"] = schema["@graph"].filter((node) => node["@type"] !== "WebSite");

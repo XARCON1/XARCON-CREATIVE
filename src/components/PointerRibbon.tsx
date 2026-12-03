@@ -9,6 +9,9 @@ export default function PointerRibbon() {
     const canvas = ref.current;
     const scene = canvas?.closest("section");
     if (!canvas || !scene || reduced) return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    let cleanup: (() => void) | undefined;
+    const initialize = () => {
     const context = canvas.getContext("2d");
     if (!context) return;
     let frame = 0;
@@ -78,6 +81,17 @@ export default function PointerRibbon() {
       scene.removeEventListener("pointermove", move);
       document.removeEventListener("visibilitychange", stop);
     };
+    };
+    const sync = () => {
+      if (desktop.matches && !cleanup) cleanup = initialize();
+      else if (!desktop.matches && cleanup) {
+        cleanup(); cleanup = undefined;
+        canvas.width = canvas.height = 1;
+      }
+    };
+    desktop.addEventListener("change", sync);
+    sync();
+    return () => { desktop.removeEventListener("change", sync); cleanup?.(); };
   }, [reduced]);
   return <canvas className="pointer-ribbon" ref={ref} aria-hidden="true" />;
 }

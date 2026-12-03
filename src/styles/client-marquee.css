@@ -345,3 +345,8 @@
     max-height: 60px;
   }
 }
+
+/* Pause the same carousel animation only while it is outside the viewport. */
+.client-showcase[data-marquee-visible="false"] .client-marquee-track {
+  animation-play-state: paused;
+}
