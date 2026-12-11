@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowUpRight, Check, Globe2, LayoutDashboard, TrendingUp, ShieldCheck, ArrowRight, Snowflake } from "lucide-react";
 import Seo from "../components/Seo";
+import { ChristmasStage, ChristmasHat, ChristmasLights } from "../components/ChristmasDecor";
 import { launchPlans, launchContactUrl, christmasCampaign, isChristmasOffer, regularActivation, formatLaunchAmount } from "../content/launch";
 import "../styles/launch.css";
 
@@ -81,6 +82,7 @@ export default function Plans() {
   return (
     <div className={"launch-page" + (offer ? " launch-christmas" : "")}>
       <Seo page="plans" />
+      <ChristmasStage active={offer}>
       <section className="launch-intro wrap">
         <div className="launch-kicker"><span className="launch-dot" /> XARCON TECH / LAUNCH</div>
         {offer && <div className="launch-week-banner"><span><Snowflake size={14} aria-hidden="true" /> {christmasCampaign.label}</span><strong>35% de descuento en activación</strong><small>{christmasCampaign.deadline}</small></div>}
@@ -92,10 +94,11 @@ export default function Plans() {
         {launchPlans.map((plan,i) => {
           const Icon = icons[i];
           return <article key={plan.id} className={"launch-plan" + (plan.highlight ? " launch-featured" : "")} id={plan.id} data-scroll-active={visiblePlan === plan.id ? "true" : "false"} onPointerMove={moveLight}>
+            {offer && <ChristmasLights />}
             <div className="launch-plan-head"><Icon size={24} strokeWidth={1.5} /><span>{plan.highlight ? "PARA NEGOCIOS EN CRECIMIENTO" : "0" + (i+1) + " / LAUNCH"}</span></div>
             {offer && <div className="launch-offer"><span><Snowflake size={12} aria-hidden="true" /> {christmasCampaign.label}</span><b>−35%</b></div>}
             <h2>{plan.name}</h2><h3>{plan.title}</h3><p className="launch-description">{plan.description}</p>
-            <div className="launch-price"><span>Desde US$</span><strong>{plan.monthly}</strong><small>/mes</small></div>
+            <div className="launch-price"><span>Desde US$</span><strong>{offer && <ChristmasHat />}{plan.monthly}</strong><small>/mes</small></div>
             <div className="launch-activation launch-activation-box">
               {offer && <div className="launch-reference"><s aria-label="Tarifa regular de activación">US$ {formatLaunchAmount(regularActivation(plan))}</s></div>}
               <div className="launch-activation-current">+ US$ {formatLaunchAmount(offer ? plan.activation : regularActivation(plan))} <span>de activación inicial</span></div>
@@ -106,6 +109,7 @@ export default function Plans() {
           </article>;
         })}
       </section>
+      </ChristmasStage>
       <div className="wrap launch-disclaimer">{offer && "Navidad XARCON válida del 11 al 31 de diciembre de 2026 (hora de Nicaragua). El descuento se aplica únicamente a la activación inicial, respecto de la tarifa regular que regirá nuevamente desde el 1 de enero de 2027. "}Precios de referencia en USD para alcance estándar; sujetos a confirmación de disponibilidad, condiciones e impuestos aplicables. No se realiza ningún cobro al solicitar un plan. <Link to="/terminos-y-condiciones">Términos y condiciones.</Link></div>
       <section className="wrap launch-process"><div><span className="launch-kicker">TU CAMINO DIGITAL</span><h2>De la idea a tu presencia online.</h2></div><div className="launch-steps">{["Elige tu plan","Definimos el alcance","Configuramos y publicamos"].map((step,i)=><div key={step}><span>0{i+1}</span><strong>{step}</strong></div>)}</div></section>
       <section className="wrap launch-faq"><div><span className="launch-kicker">INFORMACIÓN CLARA</span><h2>Preguntas frecuentes.</h2></div><div>{questions.map(([q,a])=><details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></section>

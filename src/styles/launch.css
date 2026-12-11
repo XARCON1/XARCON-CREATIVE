@@ -74,3 +74,35 @@
 .launch-promo.launch-promo-compact.launch-christmas{background:linear-gradient(125deg,#1b443cf7,#132d36fa 65%,#492b38fa);border-color:#d6c28a85}
 .launch-christmas .launch-notice-icon{color:#f4deb0;background:#f4deb010;border-color:#f4deb050}
 .launch-christmas .launch-notice-label{color:#f4deb0}
+
+/* Seasonal scene. Transform/opacity-only snowfall, no canvas or animation loop. */
+.launch-campaign-stage{position:relative;isolation:isolate}
+.launch-snow{position:absolute;inset:-95px 0 0;z-index:2;overflow:hidden;pointer-events:none;user-select:none;mask-image:linear-gradient(180deg,transparent,#000 9%,#000 90%,transparent)}
+.launch-snow-track{position:absolute;top:0;left:var(--snow-x);height:100%;width:var(--snow-size);animation:launch-snowfall var(--snow-duration) linear var(--snow-delay) infinite;pointer-events:none}
+.launch-snow-flake{display:block;width:var(--snow-size);height:var(--snow-size);border-radius:50%;color:#f2faff;background:currentColor;opacity:var(--snow-opacity);animation:launch-snowspin var(--snow-spin) linear infinite}
+.launch-snow-flake.is-crystal{background:none;border-radius:0}
+.launch-snow-flake svg{display:block;width:100%;height:100%}
+@keyframes launch-snowfall{0%{transform:translate3d(0,-3%,0)}25%{transform:translate3d(var(--snow-drift),24%,0)}50%{transform:translate3d(calc(var(--snow-drift)*.35),50%,0)}75%{transform:translate3d(calc(var(--snow-drift)*1.2),76%,0)}100%{transform:translate3d(calc(var(--snow-drift)*.5),104%,0)}}
+@keyframes launch-snowspin{from{transform:rotate(0deg)}to{transform:rotate(180deg)}}
+.launch-christmas .launch-price{padding-top:24px}
+.launch-christmas .launch-price strong{position:relative;isolation:isolate}
+.launch-price-hat{position:absolute;pointer-events:none;z-index:1;left:-.19em;top:-.61em;width:1.16em;height:auto;transform-origin:40% 88%;overflow:visible;filter:drop-shadow(0 3px 3px #07111d73);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.launch-christmas .launch-plan:is(:hover,:focus-within) .launch-price-hat{transform:rotate(-8deg) translateY(-2px)}
+.launch-card-lights{position:absolute;top:0;left:14px;right:14px;display:flex;align-items:flex-start;justify-content:space-around;height:13px;pointer-events:none;z-index:1;border-top:1px solid #d8c68b50;border-radius:0 0 50% 50%}
+.launch-card-lights i{position:relative;display:block;top:2px;width:4px;height:6px;border-radius:2px 2px 4px 4px;background:var(--light-color);color:var(--light-color);box-shadow:0 0 5px currentColor,0 0 12px currentColor;animation:launch-lights 3.8s ease-in-out var(--light-delay) infinite}
+.launch-card-lights i:nth-child(2n){top:4px}
+.launch-card-lights i:nth-child(3n){top:6px}
+@keyframes launch-lights{0%,100%{opacity:.45}50%{opacity:.95}}
+.launch-campaign-stage[data-motion="paused"] :is(.launch-snow-track,.launch-snow-flake,.launch-card-lights i){animation-play-state:paused}
+@media(max-width:720px){
+  .launch-snow{inset:-65px 0 0}
+  .launch-snow-track:nth-child(n+35){display:none}
+  .launch-christmas .launch-price{padding-top:25px}
+  .launch-christmas .launch-plan[data-scroll-active="true"] .launch-price-hat{transform:rotate(-5deg)}
+}
+@media(prefers-reduced-motion:reduce){
+  .launch-snow-track{animation:none;transform:translate3d(0,var(--snow-rest),0)}
+  .launch-snow-track:nth-child(n+10){display:none}
+  .launch-snow-flake,.launch-card-lights i{animation:none}
+  .launch-price-hat{transition:none}
+}
