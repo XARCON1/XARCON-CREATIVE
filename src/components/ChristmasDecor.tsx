@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 // Stable, deterministic positions keep the scene consistent across renders.
-const flakes = Array.from({ length: 44 }, (_, i) => {
+const flakes = Array.from({ length: 58 }, (_, i) => {
   const near = i % 7 === 0;
   const crystal = near || i % 3 === 0;
   const duration = (near ? 18 : 24) + (i * 7 % 17);

@@ -96,7 +96,7 @@
 .launch-campaign-stage[data-motion="paused"] :is(.launch-snow-track,.launch-snow-flake,.launch-card-lights i){animation-play-state:paused}
 @media(max-width:720px){
   .launch-snow{inset:-65px 0 0}
-  .launch-snow-track:nth-child(n+35){display:none}
+  .launch-snow-track:nth-child(n+45){display:none}
   .launch-christmas .launch-price{padding-top:25px}
   .launch-christmas .launch-plan[data-scroll-active="true"] .launch-price-hat{transform:rotate(-5deg)}
 }
