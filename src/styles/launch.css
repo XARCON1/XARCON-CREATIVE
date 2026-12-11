@@ -8,7 +8,7 @@
 @media(max-width:720px){.launch-page{padding:115px 0 55px}.launch-intro{padding-bottom:28px}.launch-intro p{font-size:15px}.launch-trust{font-size:11px;line-height:1.5}.launch-cards{grid-template-columns:1fr;max-width:450px;gap:16px}.launch-plan{padding:24px}.launch-description{min-height:0}.launch-price strong{font-size:56px}.launch-process,.launch-faq{padding:42px 0}.launch-steps{gap:9px}.launch-steps strong{font-size:12px}.launch-enterprise{flex-direction:column;align-items:flex-start}.launch-promo{right:12px;bottom:12px;width:min(310px,calc(100vw - 24px));padding:17px}.launch-promo h2{font-size:21px}.launch-promo-brand{margin-bottom:10px}}
 @media(prefers-reduced-motion:reduce){.launch-promo{animation:none}.launch-action{transition:none}}
 
-/* Black Week: controlled, cursor-responsive light on every plan. */
+/* Campaign banner and controlled, cursor-responsive plan lighting. */
 .launch-week-banner{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 12px;width:fit-content;max-width:100%;margin:19px auto 0;padding:7px 13px 7px 7px;border:1px solid #bcff5855;border-radius:6px;background:#061624;color:#e1edf7}
 .launch-week-banner>span,.launch-offer>span{background:#030c16;color:#bcff58;border:1px solid #bcff5860;padding:6px 9px;border-radius:4px;font-size:10px;font-weight:750;letter-spacing:.12em;white-space:nowrap}
 .launch-week-banner strong{font-size:12px;font-weight:600}.launch-week-banner small{color:#a9c3d6;font-size:11px}
@@ -62,3 +62,15 @@
  .launch-notice-link{padding:7px 8px;min-height:44px;font-size:10px;gap:3px}.launch-notice-link svg{width:13px}.launch-promo-compact .launch-promo-close{width:34px;height:44px}
 }
 @media(max-width:360px){.launch-promo.launch-promo-compact{grid-template-columns:minmax(0,1fr) auto 34px}.launch-notice-icon{display:none}}
+
+/* Christmas campaign — seasonal accents, scoped to the active offer only. */
+.launch-page.launch-christmas{background:radial-gradient(ellipse at 78% 4%,#184f46 0,transparent 38%),radial-gradient(ellipse at 8% 15%,#41242b55 0,transparent 35%),#081b30}
+.launch-christmas .launch-week-banner{background:linear-gradient(110deg,#153b32,#102736 76%);border-color:#d6c28a85;box-shadow:0 0 22px #d6c28a12}
+.launch-christmas .launch-week-banner>span,.launch-christmas .launch-offer>span{display:inline-flex;align-items:center;gap:5px;background:#692742;color:#fff6dd;border-color:#e7c98970;letter-spacing:.085em}
+.launch-christmas .launch-week-banner>span svg,.launch-christmas .launch-offer>span svg{flex-shrink:0;color:#f6dfad}
+.launch-christmas .launch-week-banner small{color:#e0d5bd}
+.launch-christmas .launch-offer>b,.launch-christmas .launch-saving{color:#f2d69a}
+.launch-christmas .launch-plan::after{background:linear-gradient(140deg,#e7c98912,transparent 44%)}
+.launch-promo.launch-promo-compact.launch-christmas{background:linear-gradient(125deg,#1b443cf7,#132d36fa 65%,#492b38fa);border-color:#d6c28a85}
+.launch-christmas .launch-notice-icon{color:#f4deb0;background:#f4deb010;border-color:#f4deb050}
+.launch-christmas .launch-notice-label{color:#f4deb0}
