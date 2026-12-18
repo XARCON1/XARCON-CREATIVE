@@ -41,7 +41,7 @@ export default function Hero() {
               Tecnología que mueve <em>tu negocio.</em>
             </h1>
             <p>
-              Desarrollamos software a medida, sitios web y automatizaciones con inteligencia artificial.
+              Software a medida, sitios web y automatizaciones con IA.
             </p>
             <div className="hero-actions">
               <Button className="hero-quote">Solicitar propuesta</Button>

@@ -167,7 +167,7 @@
 .immersive-home .hero-centered .device-scene {
   position: relative;
   inset: auto;
-  width: clamp(450px, 65svh, 680px);
+  width: clamp(450px, 62svh, 660px);
   max-width: 100%;
   height: auto;
   margin: 0 auto;
@@ -176,10 +176,10 @@
 }
 .immersive-home .hero-centered .scene-objects {
   height: auto;
-  aspect-ratio: 1.49;
+  aspect-ratio: 1.31;
 }
 .immersive-home .hero-centered .laptop-parallax {
-  width: 74%;
+  width: 72%;
   max-width: none;
   left: 5%;
   top: 3%;
@@ -259,7 +259,7 @@
     max-width: none;
     transform: none;
   }
-  .immersive-home .hero-centered .scene-objects { aspect-ratio: 1.45; }
+  .immersive-home .hero-centered .scene-objects { aspect-ratio: 1.34; }
   .immersive-home .hero-centered .laptop-parallax { width: 73%; left: 4%; top: 5%; }
   .immersive-home .hero-centered .phone-parallax { width: 26%; right: 3%; top: 10%; }
   .immersive-home .hero-centered .phone { border-radius: 20px; }
@@ -271,4 +271,38 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .immersive-home .hero-centered .device-scene { transform: none !important; }
+}
+
+/* Reserve a clear gap below the visible 3D deck and scale phone UI to its screen. */
+.immersive-home .hero-centered .phone-content { container-type: inline-size; }
+.immersive-home .hero-centered .phone .mobile-showcase { padding: 0 7px 7px; }
+.immersive-home .hero-centered .phone .mobile-showcase-brand { margin: 4px 0 8px; }
+.immersive-home .hero-centered .phone .mobile-showcase-brand .symbol { width: 15px; height: 15px; }
+.immersive-home .hero-centered .phone .mobile-showcase-brand > span { font-size: clamp(4px, 5cqw, 7px); }
+.immersive-home .hero-centered .phone .mobile-showcase h3 {
+  font-size: clamp(11px, 15cqw, 23px);
+  line-height: 1.05;
+  margin: 5px 0 8px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.immersive-home .hero-centered .phone .mobile-showcase > small,
+.immersive-home .hero-centered .phone .mobile-showcase-label { font-size: clamp(4px, 4.3cqw, 6px); }
+.immersive-home .hero-centered .phone .mobile-showcase-label { margin-bottom: 4px; }
+.immersive-home .hero-centered .phone .mobile-showcase-row {
+  font-size: clamp(5px, 6.3cqw, 9px);
+  padding: clamp(3px, 5cqw, 8px) 0;
+  gap: 3px;
+}
+.immersive-home .hero-centered .phone .mobile-showcase-row > i { font-size: clamp(4px, 4.7cqw, 7px); }
+.immersive-home .hero-centered .phone .mobile-showcase-cta {
+  font-size: clamp(5px, 5.5cqw, 7px);
+  padding: 5px 4px;
+  margin-top: 6px;
+}
+.immersive-home .hero-centered .phone .mobile-showcase > img { height: auto; aspect-ratio: 1.2; }
+@media (max-width: 767px) {
+  .immersive-home .hero-centered .phone .mobile-showcase { padding-inline: 5px; }
+  .immersive-home .hero-centered .phone .mobile-showcase-brand { margin: 2px 0 4px; }
+  .immersive-home .hero-centered .phone .mobile-showcase-brand .symbol { width: 11px; height: 11px; }
 }
