@@ -82,12 +82,10 @@ export default function DeviceScene({
             </div>
           </div>
         </div>
-
-        <div className="floating-note note-one"><span className="demo-live-dot" /><span>HECHO A TU MEDIDA<b>{experiences[index]}</b></span></div>
       </div>
 
       <div className="scene-caption">
-        <span>EXPLORÁ LAS INTERFACES <small>Ejemplos conceptuales</small></span>
+        <span>Interfaces de ejemplo</span>
         <div className="scene-controls">
           {experiences.map((label, i) => (
             <button

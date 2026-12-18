@@ -17,7 +17,7 @@ export default function Hero() {
   return (
     <>
       <SceneOpening />
-      <section className="hero hero-directed hero-commercial" ref={ref}>
+      <section className="hero hero-directed hero-commercial hero-centered" ref={ref}>
         <picture className="hero-picture">
           <source media="(max-width: 767px)" srcSet="/images/studio-mobile.webp" />
           <img
@@ -37,20 +37,16 @@ export default function Hero() {
 
         <div className="hero-inner wrap">
           <Reveal className="hero-copy" delay={0.72}>
-            <div className="eyebrow light">
-              <span className="eyebrow-rule" /> SOFTWARE · WEB · INTELIGENCIA ARTIFICIAL
-            </div>
             <h1>
-              Tecnología que<br />mueve tu<br />
-              <em>negocio.</em>
+              Tecnología que mueve <em>tu negocio.</em>
             </h1>
             <p>
-              Sistemas, sitios web y automatizaciones hechos para tu próxima etapa.
+              Desarrollamos software a medida, sitios web y automatizaciones con inteligencia artificial.
             </p>
             <div className="hero-actions">
-              <Button className="hero-quote">Solicitar una propuesta</Button>
+              <Button className="hero-quote">Solicitar propuesta</Button>
               <Link className="text-link light-link" to="/#proyectos">
-                Explorar nuestros proyectos <ArrowUpRight size={17} />
+                Ver proyectos <ArrowUpRight size={17} />
               </Link>
             </div>
           </Reveal>
@@ -60,10 +56,8 @@ export default function Hero() {
 
         <div className="hero-bottom wrap">
           <a href="#soluciones" className="hero-explore">
-            <ArrowDown size={16} /> Explorá lo que sigue
+            <ArrowDown size={16} /> Explorar soluciones
           </a>
-          <span>DESDE NICARAGUA. CON VISIÓN GLOBAL.</span>
-          <span className="hero-edition">DISEÑO + TECNOLOGÍA</span>
         </div>
       </section>
     </>

@@ -67,3 +67,208 @@
 @media(prefers-reduced-motion:reduce){.immersive-home .hero-commercial .device-scene{transform:none!important}.immersive-home .hero-commercial .hero-copy{transform:none!important}.immersive-home .solutions-flow .solution-wrap{margin:0}.why-principles summary>b{transition:none}}
 /* Keep device controls clear of the aluminum deck at every stage size. */
 @media(min-width:1024px) and (max-height:800px){.immersive-home .hero-commercial .device-scene{top:145px;width:54%}.immersive-home .hero-commercial .laptop-parallax{width:78%;max-width:470px;top:32px}.immersive-home .hero-commercial .phone-parallax{width:145px;top:125px}.immersive-home .hero-commercial .phone{height:290px}.immersive-home .hero-commercial .scene-caption{top:490px}.immersive-home .hero.hero-commercial .hero-copy h1{font-size:clamp(55px,5.4vw,76px)}}
+
+/* Centered hero: one editorial axis, with the interactive showcase in normal flow.
+   Kept separate from the legacy side-by-side stage so other sections stay unchanged. */
+.immersive-home .hero.hero-commercial.hero-centered {
+  height: auto;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.immersive-home .hero-centered .hero-picture img {
+  object-position: 50% 54%;
+  filter: saturate(.72) brightness(.83);
+}
+.immersive-home .hero-centered .hero-shade {
+  background:
+    linear-gradient(180deg, #071b32e8 0%, #0a2543d9 30%, #0b305ba6 62%, #071a30f7 100%),
+    radial-gradient(ellipse at 50% 47%, #0b305b00 10%, #05142386 100%);
+}
+.immersive-home .hero-centered .hero-lightstage {
+  background: radial-gradient(ellipse at 50% 67%, #2079c86b, transparent 53%),
+    radial-gradient(ellipse at 53% 84%, #b8ff4a26, transparent 28%);
+}
+.immersive-home .hero-centered .hero-lightstage i { opacity: .38; }
+.immersive-home .hero-centered .hero-neon-frame { opacity: .45; }
+.immersive-home .hero-centered .hero-inner {
+  width: min(1120px, calc(100% - 88px));
+  height: auto;
+  min-height: 0;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(22px, 3.1vh, 34px);
+  padding: clamp(125px, 15vh, 164px) 0 22px;
+}
+.immersive-home .hero.hero-commercial.hero-centered .hero-copy {
+  width: 100%;
+  max-width: 1050px;
+  text-align: center;
+  margin-inline: auto;
+}
+.immersive-home .hero.hero-commercial.hero-centered .hero-copy h1 {
+  max-width: 1050px;
+  margin: 0 auto 17px;
+  font-size: clamp(44px, 4.35vw, 72px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -.052em;
+  text-wrap: balance;
+}
+.immersive-home .hero.hero-commercial.hero-centered .hero-copy h1 em {
+  color: #c0ff61;
+  text-shadow: none;
+}
+.immersive-home .hero.hero-commercial.hero-centered .hero-copy p {
+  max-width: 660px;
+  margin-inline: auto;
+  color: #d5e3ef;
+  font-size: clamp(15px, 1.25vw, 18px);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.immersive-home .hero-centered .hero-actions {
+  justify-content: center;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 24px;
+}
+.immersive-home .hero-centered .hero-actions .hero-quote {
+  width: auto;
+  min-width: 0;
+  min-height: 50px;
+  gap: 14px;
+  padding: 5px 7px 5px 19px;
+  border-radius: 7px;
+  box-shadow: 0 4px 20px #9dff4725, inset 0 1px 1px #fff5;
+}
+.immersive-home .hero-centered .hero-quote > span { width: 34px; height: 34px; background: #08220b12; }
+.immersive-home .hero-centered .hero-actions .text-link {
+  min-height: 50px;
+  border: 1px solid #bad6ed4d;
+  border-radius: 7px;
+  padding: 0 17px;
+  font-size: 14px;
+  gap: 12px;
+  justify-content: center;
+  color: #f1f7fc;
+  background: #102d452b;
+  transition: background .25s, border-color .25s;
+}
+.immersive-home .hero-centered .hero-actions .text-link:hover {
+  border-color: #bad6ed9e;
+  background: #a1caff18;
+}
+.immersive-home .hero-centered .device-scene {
+  position: relative;
+  inset: auto;
+  width: clamp(450px, 65svh, 680px);
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  transform-origin: 50% 45%;
+  transform: translate3d(calc(var(--px)*7px), calc(var(--scene-travel)*45px), 0);
+}
+.immersive-home .hero-centered .scene-objects {
+  height: auto;
+  aspect-ratio: 1.49;
+}
+.immersive-home .hero-centered .laptop-parallax {
+  width: 74%;
+  max-width: none;
+  left: 5%;
+  top: 3%;
+}
+.immersive-home .hero-centered .phone-parallax {
+  width: 23%;
+  right: 4%;
+  top: 14%;
+}
+.immersive-home .hero-centered .phone {
+  height: auto;
+  aspect-ratio: 1 / 2;
+}
+.immersive-home .hero-centered .scene-caption {
+  position: relative;
+  inset: auto;
+  margin: 5px auto 0;
+  width: fit-content;
+  max-width: 100%;
+  justify-content: center;
+  gap: 14px;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.immersive-home .hero-centered .scene-caption > span {
+  flex: none;
+  color: #b7cce0;
+  font-size: 11px;
+  letter-spacing: 0;
+  max-width: none;
+}
+.immersive-home .hero-centered .scene-controls { gap: 4px; }
+.immersive-home .hero-centered .scene-controls > button {
+  min-width: 44px;
+  padding-inline: 9px;
+}
+.immersive-home .hero-centered .hero-bottom {
+  position: relative;
+  inset: auto;
+  flex: none;
+  justify-content: center;
+  margin: 0 auto;
+  padding: 12px 0 19px;
+  border-top: 0;
+}
+.immersive-home .hero-centered .hero-bottom::before { display: none; }
+.immersive-home .hero-centered .hero-bottom .hero-explore { display: inline-flex; gap: 9px; color: #bbd1e4; }
+@media (min-width: 768px) and (max-height: 790px) {
+  .immersive-home .hero-centered .hero-inner { padding-top: 123px; gap: 20px; }
+  .immersive-home .hero.hero-commercial.hero-centered .hero-copy h1 { font-size: clamp(44px, 4.2vw, 64px); }
+  .immersive-home .hero-centered .device-scene { width: clamp(450px, 63svh, 590px); }
+}
+@media (max-width: 767px) {
+  .immersive-home .hero-centered .hero-inner {
+    width: calc(100% - 40px);
+    padding: 120px 0 8px;
+    gap: 24px;
+  }
+  .immersive-home .hero.hero-commercial.hero-centered .hero-copy h1 {
+    font-size: clamp(34px, 9.1vw, 52px);
+    line-height: 1.1;
+    letter-spacing: -.045em;
+    margin-bottom: 14px;
+  }
+  .immersive-home .hero.hero-commercial.hero-centered .hero-copy p { max-width: 460px; font-size: 15px; }
+  .immersive-home .hero-centered .hero-actions { gap: 9px; margin-top: 21px; }
+  .immersive-home .hero-centered .hero-actions .hero-quote,
+  .immersive-home .hero-centered .hero-actions .text-link {
+    font-size: 12px;
+    min-height: 46px;
+    gap: 7px;
+    padding: 5px 10px;
+  }
+  .immersive-home .hero-centered .hero-quote > span { width: 28px; height: 28px; }
+  .immersive-home .hero-centered .device-scene {
+    width: min(450px, 100%);
+    max-width: none;
+    transform: none;
+  }
+  .immersive-home .hero-centered .scene-objects { aspect-ratio: 1.45; }
+  .immersive-home .hero-centered .laptop-parallax { width: 73%; left: 4%; top: 5%; }
+  .immersive-home .hero-centered .phone-parallax { width: 26%; right: 3%; top: 10%; }
+  .immersive-home .hero-centered .phone { border-radius: 20px; }
+  .immersive-home .hero-centered .phone-glass { border-radius: 16px; }
+  .immersive-home .hero-centered .scene-caption { flex-direction: column; gap: 2px; margin-top: 0; }
+  .immersive-home .hero-centered .scene-caption > span { font-size: 10px; }
+  .immersive-home .hero-centered .scene-controls > button { min-width: 44px; font-size: 11px; }
+  .immersive-home .hero-centered .hero-bottom { margin-top: 0; padding-bottom: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .immersive-home .hero-centered .device-scene { transform: none !important; }
+}
