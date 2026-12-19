@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ArrowRight, LoaderCircle, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Symbol } from "../components/Logo";
+import "./admin.css";
 import AdminShell from "./AdminShell";
 import DashboardView from "./DashboardView";
 import ConversationsView from "./ConversationsView";
@@ -24,7 +25,7 @@ import {
   type AdminIdentity,
 } from "./firebaseAuth";
 import { useWorkspace } from "./useWorkspace";
-import "./admin.css";
+import AdminBackdrop from "./AdminBackdrop";
 
 const Commander = lazy(() => import("./commander/CommanderRoutes"));
 
@@ -126,6 +127,7 @@ export default function AdminApp() {
   if (auth === "checking") {
     return (
       <div className="hq-auth-screen">
+        <AdminBackdrop />
         <div className="hq-auth-loading">
           <span className="hq-mark"><Symbol /></span>
           <LoaderCircle className="spin" size={22} />
@@ -138,7 +140,7 @@ export default function AdminApp() {
   if (auth !== "authenticated" || !identity) {
     return (
       <div className="hq-auth-screen">
-        <div className="hq-auth-atmosphere" aria-hidden="true" />
+        <AdminBackdrop />
         <section className="hq-login-panel">
           <div className="hq-login-brand">
             <span className="hq-mark"><Symbol /></span>

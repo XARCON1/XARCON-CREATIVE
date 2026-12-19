@@ -24,6 +24,7 @@ import {
   WalletCards,
   X,
 } from "lucide-react";
+import AdminBackdrop from "./AdminBackdrop";
 import { Symbol } from "../components/Logo";
 import type { AdminIdentity } from "./firebaseAuth";
 import type { ReturnTypeWorkspace } from "./workspaceTypes";
@@ -203,6 +204,7 @@ export default function AdminShell({ children, identity, workspace, workspaceSta
       {mobileOpen && <button className="hq-rail-backdrop" aria-label="Cerrar navegación" onClick={() => setMobileOpen(false)} />}
 
       <section className="hq-stage">
+        <AdminBackdrop />
         <header className="hq-topbar">
           <div className="hq-top-left">
             <button className="hq-mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Abrir navegación">

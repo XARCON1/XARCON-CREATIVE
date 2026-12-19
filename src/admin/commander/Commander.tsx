@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Activity, ArrowLeft, ArrowRight, Bot, Building2, Check, ChevronRight, Command, GitBranch, Pause, Play, Radio, Send, ShieldCheck, Workflow, X } from "lucide-react";
 import type { ReturnTypeWorkspace } from "../workspaceTypes";
 
+import AdminBackdrop from "../AdminBackdrop";
 import { departments, flow, type DepartmentId } from "./departments";
 import { useOperations } from "./Operations";
 
@@ -14,6 +15,7 @@ export default function Commander({workspace}:{workspace:ReturnTypeWorkspace}) {
   const start=()=>{ launch(); setTab("network"); };
   return <div className="xc" id="hq-main" tabIndex={-1}>
     <style>{styles}</style>
+    <AdminBackdrop />
     <header className="xc-head">
       <div className="xc-brand"><div className="xc-mark"><Command size={25}/></div><div><strong>XARCON<span> / </span></strong><small>COMMANDER</small></div></div>
       <div className="xc-head-mid"><span className="xc-dot"/> Entorno de simulación <i/> <span>Control ejecutivo</span></div>
