@@ -184,6 +184,41 @@
   user-select: none;
 }
 
+.client-logo-card[href] {
+  cursor: pointer;
+  -webkit-user-drag: none;
+}
+
+.client-card-external {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: var(--blue);
+  opacity: .55;
+  transition: opacity .2s;
+}
+
+.client-logo-card[href]:is(:hover, :focus-visible) .client-card-external {
+  opacity: 1;
+}
+
+/* Keep all unique links reachable when navigating the moving row by keyboard. */
+.client-marquee-viewport:has(.client-logo-card:focus-visible) {
+  overflow-x: auto;
+  mask-image: none;
+  -webkit-mask-image: none;
+  scrollbar-width: thin;
+}
+.client-marquee-viewport:has(.client-logo-card:focus-visible) .client-marquee-track {
+  animation: none;
+}
+.client-marquee-viewport:has(.client-logo-card:focus-visible) .client-marquee-group[aria-hidden="true"] {
+  display: none;
+}
+.immersive-home .client-marquee-viewport .client-logo-card:focus-visible {
+  outline-offset: -3px;
+}
+
 .client-logo-card:hover {
   transform: translateY(-4px);
   border-color: rgba(158, 201, 255, 0.36);
