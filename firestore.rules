@@ -9,6 +9,29 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider == "google.com";
     }
 
+    function isVerifiedGoogle() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == "google.com";
+    }
+
+    function isXarconViewer() {
+      return isVerifiedGoogle()
+        && exists(/databases/$(database)/documents/adminMembers/$(request.auth.token.email))
+        && get(/databases/$(database)/documents/adminMembers/$(request.auth.token.email)).data.role == "viewer";
+    }
+
+    // A Google user may read only their own membership. Owner retains all administration.
+    match /adminMembers/{email} {
+      allow get: if isVerifiedGoogle() && request.auth.token.email == email;
+    }
+
+    // Delegate only the actual HQ collections, not arbitrary workspace data.
+    match /workspaces/xarcon/{collection}/{recordId} {
+      allow read: if collection in ["clients", "projects", "tasks", "receivables", "opportunities", "financeMovements"]
+        && isXarconViewer();
+    }
+
     function isValidWebsiteConversation() {
       return request.resource.data.keys().hasOnly([
           "source",
@@ -66,11 +89,13 @@ service cloud.firestore {
 
     match /crmConversations/{conversationId} {
       allow create: if isValidWebsiteConversation() || isXarconOwner();
-      allow read, update, delete: if isXarconOwner();
+      allow read: if isXarconOwner() || isXarconViewer();
+      allow update, delete: if isXarconOwner();
     }
 
     match /crmMessages/{messageId} {
-      allow read, write: if isXarconOwner();
+      allow read: if isXarconOwner() || isXarconViewer();
+      allow write: if isXarconOwner();
     }
 
     match /{document=**} {

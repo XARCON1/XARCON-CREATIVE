@@ -231,9 +231,9 @@ export default function AdminShell({ children, identity, workspace, workspaceSta
             <button className="hq-ai-preview" type="button" title="Abrir XARCON Commander" onClick={() => go("/admin/commander")}>
               <Sparkles size={16} /> <span>Commander</span>
             </button>
-            <div className="hq-owner-chip" aria-label={`Sesión Owner · ${identity.email}`}>
+            <div className="hq-owner-chip" aria-label={`Sesión ${identity.role === "owner" ? "Owner" : "Viewer"} · ${identity.email}`}>
               <span>{identity.displayName.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>
-              <div><strong>{identity.displayName}</strong><small>Owner · Google</small></div>
+              <div><strong>{identity.displayName}</strong><small>{identity.role === "owner" ? "Owner · Google" : "Viewer · Solo lectura"}</small></div>
             </div>
           </div>
         </header>
@@ -242,7 +242,7 @@ export default function AdminShell({ children, identity, workspace, workspaceSta
           <span>{workspaceStatus === "live" ? "FIRESTORE LIVE" : workspaceStatus === "error" ? "SINCRONIZACIÓN INTERRUMPIDA" : "CONECTANDO"}</span>
           {workspaceStatus === "error"
             ? workspaceError || "No fue posible sincronizar los datos."
-            : "Workspace empresarial XARCON · cambios sincronizados en tiempo real."}
+            : identity.role === "viewer" ? "Acceso de consulta · solo lectura." : "Workspace empresarial XARCON · cambios sincronizados en tiempo real."}
         </div>
 
         <main className="hq-main" id="hq-main">
@@ -284,9 +284,9 @@ export default function AdminShell({ children, identity, workspace, workspaceSta
             </div>
             <div className="hq-palette-quick">
               <button onClick={() => go("/admin/commander")}><Command size={15} /> Abrir Commander</button>
-              <button onClick={() => go("/admin/tasks?new=1")}><Activity size={15} /> Crear tarea</button>
-              <button onClick={() => go("/admin/finance?new=income")}><CircleDollarSign size={15} /> Registrar ingreso</button>
-              <button onClick={() => go("/admin/clients?new=1")}><Users size={15} /> Crear cliente</button>
+              <button disabled={!workspace.canWrite} onClick={() => go("/admin/tasks?new=1")}><Activity size={15} /> Crear tarea</button>
+              <button disabled={!workspace.canWrite} onClick={() => go("/admin/finance?new=income")}><CircleDollarSign size={15} /> Registrar ingreso</button>
+              <button disabled={!workspace.canWrite} onClick={() => go("/admin/clients?new=1")}><Users size={15} /> Crear cliente</button>
             </div>
             <div className="hq-palette-results">
               <span className="hq-palette-heading">RESULTADOS</span>

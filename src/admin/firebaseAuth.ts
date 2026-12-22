@@ -1,9 +1,13 @@
+import { isWorkspaceViewer } from "./firebaseWorkspace";
 import { XARCON_FIREBASE_APP_NAME, XARCON_FIREBASE_CONFIG } from "../firebaseConfig";
 
 const FIREBASE_SDK_VERSION = "12.19.0";
 export const XARCON_OWNER_EMAIL = "norvingarcia220@gmail.com";
 
+export type AdminRole = "owner" | "viewer";
+
 export type AdminIdentity = {
+  role: AdminRole;
   uid: string;
   email: string;
   displayName: string;
@@ -140,22 +144,18 @@ async function getAuth() {
   return firebase.auth(firebase.app(XARCON_FIREBASE_APP_NAME));
 }
 
-function isOwner(user: FirebaseUser) {
+async function authorizedIdentity(user: FirebaseUser): Promise<AdminIdentity | null> {
   const email = user.email?.trim().toLowerCase();
   const googleIdentity = user.providerData.some((provider) => provider.providerId === "google.com");
-
-  return (
-    email === XARCON_OWNER_EMAIL &&
-    user.emailVerified === true &&
-    googleIdentity
-  );
-}
-
-function toIdentity(user: FirebaseUser): AdminIdentity {
+  if (!email || user.emailVerified !== true || !googleIdentity) return null;
+  const role: AdminRole | null = email === XARCON_OWNER_EMAIL ? "owner" :
+    await isWorkspaceViewer(email) ? "viewer" : null;
+  if (!role) return null;
   return {
+    role,
     uid: user.uid,
-    email: user.email?.trim().toLowerCase() ?? "",
-    displayName: user.displayName?.trim() || "Owner XARCON",
+    email,
+    displayName: user.displayName?.trim() || (role === "owner" ? "Owner XARCON" : "Viewer XARCON"),
     photoURL: user.photoURL,
   };
 }
@@ -176,14 +176,16 @@ export async function observeAdminAuth(
       return;
     }
 
-    if (!isOwner(user)) {
+    const identity = await authorizedIdentity(user);
+    if (auth.currentUser?.uid !== user.uid) return;
+    if (!identity) {
       const attemptedEmail = user.email;
       observer({ status: "forbidden", attemptedEmail });
       await auth.signOut();
       return;
     }
 
-    observer({ status: "authorized", user: toIdentity(user) });
+    observer({ status: "authorized", user: identity });
   });
 }
 
@@ -198,12 +200,13 @@ export async function signInAdminWithGoogle() {
   try {
     const result = await auth.signInWithPopup(provider);
 
-    if (!isOwner(result.user)) {
+    const identity = await authorizedIdentity(result.user);
+    if (!identity) {
       await auth.signOut();
-      throw new Error("owner-only");
+      throw new Error("access-forbidden");
     }
 
-    return toIdentity(result.user);
+    return identity;
   } catch (error) {
     const code =
       typeof error === "object" && error && "code" in error

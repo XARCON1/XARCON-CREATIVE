@@ -20,7 +20,7 @@ import { MemoryRouter } from "react-router-dom";
 import CommanderRoutes from "../src/admin/commander/CommanderRoutes";
 import "../src/styles/global.css";
 import "../src/admin/admin.css";
-const w={projects:[{id:"qa",name:"Proyecto de prueba",status:"Planificación"}],connection:"live"};
+const w={canWrite:true,projects:[{id:"qa",name:"Proyecto de prueba",status:"Planificación"}],connection:"live"};
 createRoot(document.getElementById("root")).render(<MemoryRouter initialEntries={["/admin/commander/entorno"]}><CommanderRoutes workspace={w}/></MemoryRouter>);
 `;
 let server,browser;

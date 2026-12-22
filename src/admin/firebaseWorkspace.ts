@@ -132,6 +132,17 @@ async function getFirestore() {
   return firestorePromise;
 }
 
+// Memberships are private records, managed by Owner in Firebase.
+export async function isWorkspaceViewer(email: string): Promise<boolean> {
+  try {
+    const db = await getFirestore();
+    const membership = await db.collection("adminMembers").doc(email).get();
+    return membership.exists && membership.data()?.role === "viewer";
+  } catch {
+    return false;
+  }
+}
+
 function workspacePath(name: string) {
   return `workspaces/${WORKSPACE_ID}/${name}`;
 }

@@ -23,13 +23,14 @@ function useSimulation(workspace: ReturnTypeWorkspace) {
   const completed = mission?.step ?? 0;
   const busy = running || mission?.phase === "review";
   return {
+    canWrite: workspace.canWrite,
     engine, mission, paused, busy, active, completed, logs, projects, source, project, projectId:project?.id ?? "", chooseProject, objective, setObjective,
     changeSource(value: "demo" | "workspace") { if (!busy) { setSource(value); chooseProject(value === "demo" ? demo[0].id : workspace.projects[0]?.id ?? ""); } },
-    start() { if (project && objective.trim() && !busy) dispatch({ type:"start", project, objective, now:Date.now() }); },
-    togglePause() { dispatch({ type:"pause", now:Date.now() }); },
-    cancel() { dispatch({ type:"cancel", now:Date.now() }); },
-    resolve(approved:boolean) { dispatch({ type:"resolve", approved, now:Date.now() }); },
-    setSpeed(value:number) { dispatch({ type:"speed", value, now:Date.now() }); },
+    start() { if (workspace.canWrite && project && objective.trim() && !busy) dispatch({ type:"start", project, objective, now:Date.now() }); },
+    togglePause() { if (workspace.canWrite) dispatch({ type:"pause", now:Date.now() }); },
+    cancel() { if (workspace.canWrite) dispatch({ type:"cancel", now:Date.now() }); },
+    resolve(approved:boolean) { if (workspace.canWrite) dispatch({ type:"resolve", approved, now:Date.now() }); },
+    setSpeed(value:number) { if (workspace.canWrite) dispatch({ type:"speed", value, now:Date.now() }); },
     signals:departments.map(d => ({ ...d, state:active === d.id ? paused ? "Pausado" : "Procesando" : flow.indexOf(d.id) < completed ? "Completado" : "Disponible" }))
   };
 }

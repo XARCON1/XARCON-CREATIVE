@@ -67,7 +67,7 @@ export function FinanceView({ workspace }: { workspace: ReturnTypeWorkspace }) {
         kicker="FINANZAS XARCON"
         title="Caja empresarial, separada y trazable."
         description="Ingresos, gastos y rentabilidad por división sincronizados con el workspace empresarial."
-        action={<button className="hq-primary-button" onClick={() => setCreating(true)}><Plus size={16} /> Registrar movimiento</button>}
+        action={<button className="hq-primary-button" disabled={!workspace.canWrite} onClick={() => setCreating(true)}><Plus size={16} /> Registrar movimiento</button>}
       />
 
       <section className="hq-finance-ledger">
@@ -113,7 +113,7 @@ export function FinanceView({ workspace }: { workspace: ReturnTypeWorkspace }) {
         </div>
       </section>
 
-      {creating && (
+      {workspace.canWrite && creating && (
         <div className="hq-modal-layer" onMouseDown={() => setCreating(false)}>
           <form className="hq-modal compact" onSubmit={(event) => void submit(event)} onMouseDown={(event) => event.stopPropagation()}>
             <div className="hq-modal-head">
@@ -178,7 +178,7 @@ export function ReceivablesView({ workspace }: { workspace: ReturnTypeWorkspace 
         kicker="CUENTAS POR COBRAR"
         title="El dinero pendiente no puede perderse de vista."
         description="Saldo, vencimiento, días transcurridos y abonos persistidos en Firestore."
-        action={<button className="hq-primary-button" onClick={() => setCreating(true)}><Plus size={16} /> Nueva cuenta</button>}
+        action={<button className="hq-primary-button" disabled={!workspace.canWrite} onClick={() => setCreating(true)}><Plus size={16} /> Nueva cuenta</button>}
       />
       <section className="hq-receivable-summary">
         <div><span>SALDO PENDIENTE</span><strong>{formatMoney(outstanding)}</strong></div>
@@ -202,7 +202,7 @@ export function ReceivablesView({ workspace }: { workspace: ReturnTypeWorkspace 
               <span className={remaining > 0 ? "hq-danger-text" : "hq-positive-text"}>{formatMoney(remaining)}</span>
               <span>{remaining > 0 ? daysFrom(item.dueDate) : 0}</span>
               <span><b className={`hq-status-pill ${item.status.replaceAll(" ", "-")}`}>{item.status}</b></span>
-              <button className="hq-row-action" disabled={remaining === 0} onClick={() => setPayingId(item.id)}>Registrar abono</button>
+              <button className="hq-row-action" disabled={!workspace.canWrite || remaining === 0} onClick={() => setPayingId(item.id)}>Registrar abono</button>
               <div className="hq-payment-timeline">
                 {item.payments.map((payment) => (
                   <span key={payment.id}><i /><b>{formatMoney(payment.amount)}</b><small>{payment.date}</small></span>
@@ -213,7 +213,7 @@ export function ReceivablesView({ workspace }: { workspace: ReturnTypeWorkspace 
         })}
       </section>
 
-      {creating && (
+      {workspace.canWrite && creating && (
         <div className="hq-modal-layer" onMouseDown={() => setCreating(false)}>
           <form className="hq-modal compact" onSubmit={(event) => void createReceivable(event)} onMouseDown={(event) => event.stopPropagation()}>
             <div className="hq-modal-head">
@@ -235,7 +235,7 @@ export function ReceivablesView({ workspace }: { workspace: ReturnTypeWorkspace 
         </div>
       )}
 
-      {payingId && (
+      {workspace.canWrite && payingId && (
         <div className="hq-modal-layer" onMouseDown={() => setPayingId(null)}>
           <form className="hq-modal compact" onSubmit={(event) => void submitPayment(event)} onMouseDown={(event) => event.stopPropagation()}>
             <div className="hq-modal-head">
@@ -265,7 +265,7 @@ export function SalesView({ workspace }: { workspace: ReturnTypeWorkspace }) {
 
   const drop = (event: DragEvent<HTMLDivElement>, stage: Opportunity["stage"]) => {
     event.preventDefault();
-    if (dragging) void workspace.moveOpportunity(dragging, stage);
+    if (workspace.canWrite && dragging) void workspace.moveOpportunity(dragging, stage);
     setDragging(null);
   };
 
@@ -299,7 +299,7 @@ export function SalesView({ workspace }: { workspace: ReturnTypeWorkspace }) {
         kicker="SALES PIPELINE"
         title="Del interés al cierre, sin perder seguimiento."
         description="Pipeline comercial persistente por etapa, valor estimado, fuente y siguiente acción."
-        action={<button className="hq-primary-button" onClick={() => setCreating(true)}><Plus size={16} /> Nueva oportunidad</button>}
+        action={<button className="hq-primary-button" disabled={!workspace.canWrite} onClick={() => setCreating(true)}><Plus size={16} /> Nueva oportunidad</button>}
       />
       <section className="hq-pipeline" aria-label="Pipeline comercial">
         {stages.map((stage) => {
@@ -316,7 +316,7 @@ export function SalesView({ workspace }: { workspace: ReturnTypeWorkspace }) {
               <div className="hq-pipeline-stack">
                 {items.map((item) => (
                   <article
-                    draggable
+                    draggable={workspace.canWrite}
                     onDragStart={() => setDragging(item.id)}
                     onDragEnd={() => setDragging(null)}
                     className={dragging === item.id ? "dragging" : ""}
@@ -335,7 +335,7 @@ export function SalesView({ workspace }: { workspace: ReturnTypeWorkspace }) {
         })}
       </section>
 
-      {creating && (
+      {workspace.canWrite && creating && (
         <div className="hq-modal-layer" onMouseDown={() => setCreating(false)}>
           <form className="hq-modal compact" onSubmit={(event) => void createOpportunity(event)} onMouseDown={(event) => event.stopPropagation()}>
             <div className="hq-modal-head">
@@ -544,10 +544,10 @@ export function SettingsView({ workspace }: { workspace: ReturnTypeWorkspace }) 
   const live = workspace.connection === "live";
   const items = [
     ["Persistencia", "Firestore en workspaces/xarcon con listeners en tiempo real.", live ? "Activa" : "Conectando"],
-    ["Autenticación", "Firebase Auth + Google Sign-In con allowlist Owner y correo verificado.", "Activa"],
+    ["Autenticación", "Firebase Auth + Google Sign-In: Owner y miembros Viewer autorizados, correo verificado.", "Activa"],
     ["CRM Conversaciones", "Bandeja unificada con formularios web, hilos, estados, notas y vínculo a clientes.", "Activa"],
     ["WhatsApp", "Contrato de canal preparado para webhook, mensajes inbound/outbound y automatización futura.", "Preparado"],
-    ["Firestore Rules", "Reglas Owner-only y entrada pública validada versionadas en el repositorio.", "Preparadas"],
+    ["Firestore Rules", "Reglas Owner (lectura/escritura), Viewer (consulta) y entrada pública validada.", "Preparadas"],
     ["Storage", "Reglas Owner-only preparadas; archivos se conectarán con Documentos.", "Preparado"],
     ["Google Calendar", "Calendario interno ya deriva fechas de Firestore; sincronización Google pendiente.", "Preparado"],
     ["Google Drive", "Siguiente integración para documentos empresariales.", "Preparado"],

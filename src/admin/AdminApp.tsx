@@ -36,7 +36,7 @@ export default function AdminApp() {
   const [auth, setAuth] = useState<AuthState>("checking");
   const [identity, setIdentity] = useState<AdminIdentity | null>(null);
   const [error, setError] = useState("");
-  const workspace = useWorkspace(auth === "authenticated" && Boolean(identity));
+  const workspace = useWorkspace(auth === "authenticated" && Boolean(identity), auth === "authenticated" && identity?.role === "owner");
 
   useEffect(() => {
     let active = true;
@@ -105,7 +105,7 @@ export default function AdminApp() {
 
       if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
         setError("Inicio de sesión cancelado.");
-      } else if (loginError instanceof Error && loginError.message === "owner-only") {
+      } else if (loginError instanceof Error && loginError.message === "access-forbidden") {
         setError("Esta cuenta de Google no está autorizada para XARCON HQ.");
       } else if (loginError instanceof Error && loginError.message === "firebase-unconfigured") {
         setAuth("unconfigured");
@@ -180,7 +180,7 @@ export default function AdminApp() {
 
           <div className="hq-login-foot">
             <LockKeyhole size={14} />
-            <span>Solo la identidad Owner autorizada puede abrir XARCON HQ.</span>
+            <span>Solo las identidades Google autorizadas pueden abrir XARCON HQ.</span>
           </div>
         </section>
       </div>

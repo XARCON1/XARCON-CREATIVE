@@ -31,16 +31,17 @@ export function MissionPanel({onStage}:{onStage(s:Selection):void}) {
       <ol className="xe-stages">{[...flow,"command" as const].map((id,i)=>{const d=department(id),waiting=m.phase==="review"&&id==="command";return <li key={id}>
         <button className={(i===m.step||waiting)?"is-current":""} onClick={()=>onStage({kind:"station",id})}>{i<m.step||m.phase==="done"?<Check size={13}/>:<i/>}<span>{d.agent}</span><small>{id==="command"?"Aprobación":d.title}</small><ChevronRight size={12}/></button>
       </li>;})}</ol>
-      {m.phase==="running"&&<div className="xe-panel-actions"><button className="xe-primary" onClick={op.togglePause}>{op.paused?<Play size={14}/>:<Pause size={14}/>} {op.paused?"Reanudar":"Pausar"}</button><button onClick={op.cancel}><X size={14}/> Cancelar</button></div>}
-      {m.phase==="review"&&<div className="xe-panel-actions"><button className="xe-primary" onClick={()=>op.resolve(true)}><ShieldCheck size={15}/> Aprobar</button><button onClick={()=>op.resolve(false)}>Rechazar</button></div>}
+      {op.canWrite&&m.phase==="running"&&<div className="xe-panel-actions"><button className="xe-primary" onClick={op.togglePause}>{op.paused?<Play size={14}/>:<Pause size={14}/>} {op.paused?"Reanudar":"Pausar"}</button><button onClick={op.cancel}><X size={14}/> Cancelar</button></div>}
+      {op.canWrite&&m.phase==="review"&&<div className="xe-panel-actions"><button className="xe-primary" onClick={()=>op.resolve(true)}><ShieldCheck size={15}/> Aprobar</button><button onClick={()=>op.resolve(false)}>Rechazar</button></div>}
     </div>}
-    {!op.busy&&<form className="xe-form" onSubmit={e=>{e.preventDefault();op.start();}}>
+    {op.canWrite&&!op.busy&&<form className="xe-form" onSubmit={e=>{e.preventDefault();op.start();}}>
       <h3>Nueva misión simulada</h3><label>Origen<select value={op.source} onChange={e=>op.changeSource(e.target.value as "demo"|"workspace")}><option value="demo">Proyectos de demostración</option><option value="workspace">Proyectos de HQ</option></select></label>
       <label>Proyecto<select value={op.projectId} onChange={e=>op.chooseProject(e.target.value)}>{!op.projects.length&&<option value="">Sin proyectos disponibles</option>}{op.projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <label>Objetivo<input value={op.objective} onChange={e=>op.setObjective(e.target.value)} placeholder="Define el resultado esperado" required/></label>
       <button type="submit" className="xe-primary" disabled={!op.project||!op.objective.trim()}><Send size={15}/> Iniciar simulación</button>
     </form>}
-    <label className="xe-speed">Velocidad <select value={op.engine.speed} onChange={e=>op.setSpeed(Number(e.target.value))}><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+    {!op.canWrite && <p>Modo consulta · ejecución deshabilitada.</p>}
+    <label className="xe-speed">Velocidad <select disabled={!op.canWrite} value={op.engine.speed} onChange={e=>op.setSpeed(Number(e.target.value))}><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
   </>;
 }
 export function ActivityPanel(){

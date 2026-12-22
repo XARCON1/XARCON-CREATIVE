@@ -72,10 +72,10 @@ export default function ConversationsView({
   }, [selectedId, workspace.conversations]);
 
   useEffect(() => {
-    if (selected?.unreadCount) {
+    if (workspace.canWrite && selected?.unreadCount) {
       void workspace.markConversationRead(selected.id);
     }
-  }, [selected?.id]);
+  }, [selected?.id, workspace.canWrite]);
 
   const saveNote = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -194,6 +194,7 @@ export default function ConversationsView({
                   <p>{selected.subject}</p>
                 </div>
                 <select
+                  disabled={!workspace.canWrite}
                   value={selected.status}
                   onChange={(event) =>
                     void workspace.setConversationStatus(
@@ -237,7 +238,7 @@ export default function ConversationsView({
                 ))}
               </div>
 
-              <form className="hq-crm-composer" onSubmit={(event) => void saveNote(event)}>
+              {workspace.canWrite && <form className="hq-crm-composer" onSubmit={(event) => void saveNote(event)}>
                 <div className="hq-crm-channel-state">
                   <MessageCircleMore size={15} />
                   <span>Canal actual: formulario web</span>
@@ -258,7 +259,7 @@ export default function ConversationsView({
                     <Send size={15} /> Guardar nota
                   </button>
                 </div>
-              </form>
+              </form>}
             </>
           ) : (
             <div className="hq-crm-empty">
@@ -287,7 +288,7 @@ export default function ConversationsView({
                 <span><Clock3 size={15} /> {statusLabels[selected.status]}</span>
               </div>
 
-              <button className="hq-primary-button" onClick={() => void createOrLinkClient()}>
+              <button className="hq-primary-button" disabled={!workspace.canWrite} onClick={() => void createOrLinkClient()}>
                 {linkedClient ? <CheckCircle2 size={15} /> : <UserPlus size={15} />}
                 {linkedClient ? "Vincular al cliente existente" : "Convertir en cliente"}
               </button>

@@ -38,7 +38,7 @@ const emptySnapshot = (): WorkspaceLiveSnapshot => ({
   crmMessages: [],
 });
 
-export function useWorkspace(enabled: boolean) {
+export function useWorkspace(enabled: boolean, canWrite: boolean) {
   const [state, setState] = useState<WorkspaceLiveSnapshot>(emptySnapshot);
   const [connection, setConnection] = useState<WorkspaceConnection>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +92,7 @@ export function useWorkspace(enabled: boolean) {
 
   const ensureEnabled = () => {
     if (!enabled) throw new Error("workspace-not-authenticated");
+    if (!canWrite) throw new Error("workspace-read-only");
   };
 
   const api = {
@@ -212,6 +213,7 @@ export function useWorkspace(enabled: boolean) {
   return {
     ...state,
     ...api,
+    canWrite,
     connection,
     error,
     savedAt,

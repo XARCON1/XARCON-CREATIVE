@@ -97,7 +97,7 @@ export function ClientsView({ workspace }: { workspace: ReturnTypeWorkspace }) {
         title="Expedientes que mantienen contexto."
         description="Relaciones, proyectos, valor histórico, saldo y próxima acción sincronizados con Firestore."
         action={
-          <button className="hq-primary-button" onClick={() => setCreating(true)}>
+          <button className="hq-primary-button" disabled={!workspace.canWrite} onClick={() => setCreating(true)}>
             <Plus size={16} /> Nuevo cliente
           </button>
         }
@@ -182,7 +182,7 @@ export function ClientsView({ workspace }: { workspace: ReturnTypeWorkspace }) {
         )}
       </section>
 
-      {creating && (
+      {workspace.canWrite && creating && (
         <div className="hq-modal-layer" onMouseDown={() => setCreating(false)}>
           <form className="hq-modal" onSubmit={(event) => void createClient(event)} onMouseDown={(event) => event.stopPropagation()}>
             <div className="hq-modal-head">
@@ -266,7 +266,7 @@ export function ProjectsView({ workspace }: { workspace: ReturnTypeWorkspace }) 
         kicker="PROJECT CONTROL"
         title="Proyectos como unidades de negocio."
         description="Alcance, cliente, avance, dinero, responsables y enlaces técnicos sincronizados en tiempo real."
-        action={<button className="hq-primary-button" onClick={() => setCreating(true)}><Plus size={16} /> Nuevo proyecto</button>}
+        action={<button className="hq-primary-button" disabled={!workspace.canWrite} onClick={() => setCreating(true)}><Plus size={16} /> Nuevo proyecto</button>}
       />
       <section className="hq-project-board">
         <div className="hq-project-index">
@@ -330,7 +330,7 @@ export function ProjectsView({ workspace }: { workspace: ReturnTypeWorkspace }) 
         )}
       </section>
 
-      {creating && (
+      {workspace.canWrite && creating && (
         <div className="hq-modal-layer" onMouseDown={() => setCreating(false)}>
           <form className="hq-modal" onSubmit={(event) => void createProject(event)} onMouseDown={(event) => event.stopPropagation()}>
             <div className="hq-modal-head">
@@ -407,7 +407,7 @@ export function TasksView({ workspace }: { workspace: ReturnTypeWorkspace }) {
         kicker="TASK SYSTEM"
         title="Prioridad antes que volumen."
         description="Trabajo operativo real conectado a proyecto, división, responsable, estado y deadline."
-        action={<button className="hq-primary-button" onClick={() => setCreating(true)}><Plus size={16} /> Nueva tarea</button>}
+        action={<button className="hq-primary-button" disabled={!workspace.canWrite} onClick={() => setCreating(true)}><Plus size={16} /> Nueva tarea</button>}
       />
       <div className="hq-segmented" role="tablist" aria-label="Filtro de tareas">
         {([["open", "Abiertas"], ["critical", "Críticas"], ["all", "Todas"]] as const).map(([value, label]) => (
@@ -420,7 +420,7 @@ export function TasksView({ workspace }: { workspace: ReturnTypeWorkspace }) {
           const project = workspace.projects.find((item) => item.id === task.projectId);
           return (
             <article className={`hq-task-row ${task.status === "Terminada" ? "done" : ""}`} key={task.id}>
-              <button className="hq-task-check" onClick={() => void workspace.toggleTask(task.id)} aria-label="Cambiar estado de tarea">
+              <button className="hq-task-check" disabled={!workspace.canWrite} onClick={() => void workspace.toggleTask(task.id)} aria-label="Cambiar estado de tarea">
                 {task.status === "Terminada" ? <CheckCircle2 size={20} /> : <Circle size={20} />}
               </button>
               <div className="hq-task-copy">
@@ -436,7 +436,7 @@ export function TasksView({ workspace }: { workspace: ReturnTypeWorkspace }) {
         })}
       </section>
 
-      {creating && (
+      {workspace.canWrite && creating && (
         <div className="hq-modal-layer" onMouseDown={() => setCreating(false)}>
           <form className="hq-modal compact" onSubmit={(event) => void createTask(event)} onMouseDown={(event) => event.stopPropagation()}>
             <div className="hq-modal-head">

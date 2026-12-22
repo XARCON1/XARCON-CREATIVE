@@ -12,6 +12,7 @@ import type {
 import type { WorkspaceConnection } from "./firebaseWorkspace";
 
 export type ReturnTypeWorkspace = {
+  canWrite: boolean;
   clients: Client[];
   projects: Project[];
   tasks: Task[];
