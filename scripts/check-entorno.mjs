@@ -39,6 +39,7 @@ try {
   page.on("console",m=>{if(/No se pudo cargar el modelo|THREE.WebGLProgram: Shader Error/.test(m.text()))errors.push(m.text());});
   page.on("response",r=>{const u=new URL(r.url());if(r.ok()&&u.pathname.endsWith(".glb")&&!u.search.includes("import")&&!u.search.includes("url"))models.add(u.pathname);});
   const button=(name)=>page.getByRole("button",{name,exact:true});
+  const capture=(name)=>process.env.ENTORNO_QA_SCREENSHOTS!=="0" && page.screenshot({path:join(proofs,name),timeout:60000});
   // The production route must stop at the existing identity gate.
   await page.goto(url+"/admin/commander/entorno");
   await page.getByRole("heading",{name:/Acceso privado/}).waitFor();assert.equal(models.size,0);
@@ -52,22 +53,22 @@ try {
     requestAnimationFrame(sample);
   }));
   console.log("Intervalo mediano de cuadro en Chromium con SwiftShader (ms):",frames[Math.floor(frames.length/2)].toFixed(1));
-  await page.screenshot({path:join(proofs,"planta.png")});
+  await capture("planta.png");
   const camera=page.getByLabel("Perspectiva de cámara");
   await camera.selectOption("orbit");
   await page.mouse.move(540,420);await page.mouse.down();await page.mouse.move(615,427,{steps:5});await page.mouse.up();
   await button("Departamentos").click();await page.getByRole("button",{name:/^FORGE Laboratorio/}).click();
   await page.getByRole("heading",{name:"FORGE"}).waitFor();await button("Seguir agente").click();
   assert.equal(await camera.inputValue(),"follow");await page.waitForTimeout(1400);
-  await page.screenshot({path:join(proofs,"agente.png")});
+  await capture("agente.png");
   await camera.selectOption("department");await page.waitForTimeout(1300);
-  await page.screenshot({path:join(proofs,"departamento.png")});
+  await capture("departamento.png");
   await camera.selectOption("interior");await button("Avanzar").waitFor();
   const canvas=page.getByLabel("Planta corporativa 3D interactiva de XARCON");
   await canvas.focus();await page.keyboard.down("w");await page.waitForTimeout(320);await page.keyboard.up("w");
   await camera.selectOption("cinema");await button("Volver a la vista general").click();assert.equal(await camera.inputValue(),"overview");
   await button("Calidad gráfica").click();await button("Plano 2D").click();
-  await button("Estación de PRISM").click();await page.getByRole("heading",{name:"PRISM"}).waitFor();
+  await button("Estación de PRISM").press("Enter");await page.getByRole("heading",{name:"PRISM"}).waitFor();
   await button("Cerrar panel").click();await button("Misiones").click();
   await page.getByLabel("Origen").selectOption("workspace");
   await page.getByLabel("Objetivo").fill("Validar la entrega entre departamentos");
@@ -77,10 +78,10 @@ try {
   await button("Reanudar").click();await page.getByRole("link",{name:"Entorno",exact:true}).click();
   await button("Misiones").click();await button("Aprobar").waitFor({timeout:60000});await button("Aprobar").click();await button("Misión aprobada").waitFor();
   await page.setViewportSize({width:390,height:844});
-  await button("Calidad gráfica").click();await button("Plano 2D").click();await button("Agente ATLAS").click();
+  await button("Calidad gráfica").click();await button("Plano 2D").click();await button("Agente ATLAS").press("Enter");
   await page.getByRole("heading",{name:"ATLAS",exact:true}).waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"Desbordamiento horizontal móvil");
-  await page.screenshot({path:join(proofs,"plano-movil.png")});
+  await capture("plano-movil.png");
   assert.deepEqual(errors,[]);console.log("WebGL 2, siete modelos, seis cámaras, acceso privado, misión compartida, aprobación y plano móvil verificados.");
 } finally {
   await browser?.close();await server?.close();await rm(fixture,{recursive:true,force:true});

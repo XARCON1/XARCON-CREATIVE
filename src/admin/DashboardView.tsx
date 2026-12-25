@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
   Clock3,
@@ -13,21 +14,19 @@ import {
 } from "./data";
 import type { ReturnTypeWorkspace } from "./workspaceTypes";
 
+import { accountStatus, balance, report } from "./finance";
+
 type Props = {
   workspace: ReturnTypeWorkspace;
 };
 
 export default function DashboardView({ workspace }: Props) {
-  const income = workspace.movements
-    .filter((item) => item.kind === "income")
-    .reduce((sum, item) => sum + item.amount, 0);
-  const expenses = workspace.movements
-    .filter((item) => item.kind === "expense")
-    .reduce((sum, item) => sum + item.amount, 0);
-  const outstanding = workspace.receivables.reduce(
-    (sum, item) => sum + Math.max(0, item.total - item.paid),
-    0,
-  );
+  if (workspace.connection !== "live") return <p className="hq-empty-state" role="status">{workspace.connection === "error" ? "No se pudieron cargar los indicadores." : "Cargando indicadores…"}</p>;
+
+  const { revenue: income, cost: expenses, margin } = report(workspace.movements, "USD");
+  const nincome = report(workspace.movements, "NIO");
+  const dollarReceivables = workspace.receivables.filter((item) => (item.currency ?? "USD") === "USD");
+  const outstanding = dollarReceivables.reduce((sum, item) => sum + balance(item), 0);
   const activeProjects = workspace.projects.filter((item) =>
     ["Activo", "En revisión", "Aprobado"].includes(item.status),
   ).length;
@@ -35,7 +34,7 @@ export default function DashboardView({ workspace }: Props) {
     (item) => item.status !== "Terminada" && item.priority === "critical",
   ).length;
 
-  const largestReceivable = [...workspace.receivables]
+  const largestReceivable = [...dollarReceivables]
     .filter((item) => item.total - item.paid > 0)
     .sort((a, b) => (b.total - b.paid) - (a.total - a.paid))[0];
   const largestProject = workspace.projects.find(
@@ -48,7 +47,7 @@ export default function DashboardView({ workspace }: Props) {
       level: outstanding > 0 ? "Cobros" : "Cartera",
       title:
         outstanding > 0
-          ? `${workspace.receivables.filter((item) => item.status === "vencido").length} cuenta(s) vencida(s)`
+          ? `${dollarReceivables.filter((item) => accountStatus(item) === "vencido").length} cuenta(s) vencida(s)`
           : "Sin saldo pendiente registrado",
       detail:
         outstanding > 0
@@ -82,7 +81,7 @@ export default function DashboardView({ workspace }: Props) {
   const divisionStats = (division: Division) => {
     const divisionProjects = workspace.projects.filter((item) => item.division === division);
     const ids = new Set(divisionProjects.map((item) => item.clientId).filter(Boolean));
-    const billing = divisionProjects.reduce((sum, item) => sum + item.contracted, 0);
+    const billing = divisionProjects.filter((item) => (item.currency ?? "USD") === "USD").reduce((sum, item) => sum + item.contracted, 0);
     const progress = divisionProjects.length
       ? Math.round(
           divisionProjects.reduce((sum, item) => sum + item.progress, 0) /
@@ -143,33 +142,33 @@ export default function DashboardView({ workspace }: Props) {
           <div className="hq-signal-caption">
             <span className="hq-live-dot" />
             <b>{workspace.connection === "live" ? "Datos sincronizados" : "Sincronizando datos"}</b>
-            <small>{workspace.savedAt ? `Última lectura ${workspace.savedAt.toLocaleTimeString("es-NI", { hour: "2-digit", minute: "2-digit" })}` : "Conectando con Firebase"}</small>
+            <small>{workspace.connection === "live" ? "Firestore sincronizado" : "Conectando con Firebase"}</small>
           </div>
         </div>
       </section>
 
-      <section className="hq-metric-ribbon" aria-label="Resumen financiero y comercial">
+      {workspace.canRead("finance") && <section className="hq-metric-ribbon" aria-label="Resumen financiero y comercial">
         <article>
           <span>INGRESOS REGISTRADOS</span>
-          <strong>{formatMoney(income)}</strong>
+          <strong>{formatMoney(income)}</strong><small>{formatMoney(nincome.revenue, "NIO")}</small>
           <small><ArrowUpRight size={13} /> Firestore</small>
         </article>
         <article>
           <span>EGRESOS</span>
-          <strong>{formatMoney(expenses)}</strong>
+          <strong>{formatMoney(expenses)}</strong><small>{formatMoney(nincome.cost, "NIO")}</small>
           <small>operación registrada</small>
         </article>
         <article className="accent">
-          <span>UTILIDAD REFERENCIAL</span>
-          <strong>{formatMoney(income - expenses)}</strong>
-          <small>{income ? Math.round(((income - expenses) / income) * 100) : 0}% margen</small>
+          <span>UTILIDAD DE CAJA</span>
+          <strong>{formatMoney(income - expenses)}</strong><small>{formatMoney(nincome.profit, "NIO")}</small>
+          <small>{margin === null ? "Sin ingresos" : `${margin.toFixed(1)}% margen`}</small>
         </article>
         <article className="warning">
           <span>POR COBRAR</span>
           <strong>{formatMoney(outstanding)}</strong>
           <small>cartera real registrada</small>
         </article>
-      </section>
+      </section>}
 
       <section className="hq-attention">
         <div className="hq-section-head">
@@ -180,11 +179,10 @@ export default function DashboardView({ workspace }: Props) {
           <p>Prioridades derivadas del estado actual de proyectos, cobros y tareas.</p>
         </div>
         <div className="hq-attention-list">
-          {attention.map((item, index) => {
+          {attention.filter((item) => workspace.canRead(item.path.endsWith("projects") ? "projects" : item.path.endsWith("tasks") ? "tasks" : "finance")).map((item) => {
             const Icon = item.icon;
             return (
-              <a href={item.path} key={item.title} className="hq-attention-row">
-                <span className="hq-attention-index">0{index + 1}</span>
+              <Link to={item.path} key={item.title} className="hq-attention-row">
                 <span className="hq-attention-icon"><Icon size={19} /></span>
                 <span className="hq-attention-copy">
                   <small>{item.level}</small>
@@ -192,13 +190,13 @@ export default function DashboardView({ workspace }: Props) {
                   <p>{item.detail}</p>
                 </span>
                 <ArrowUpRight size={18} />
-              </a>
+              </Link>
             );
           })}
         </div>
       </section>
 
-      <section className="hq-ecosystem">
+      {workspace.canRead("projects") && <section className="hq-ecosystem">
         <div className="hq-section-head">
           <div>
             <span className="hq-kicker">ECOSISTEMA XARCON</span>
@@ -223,7 +221,7 @@ export default function DashboardView({ workspace }: Props) {
                 <div>
                   <span><b>{stats.projects}</b> proyectos</span>
                   <span><b>{stats.clients}</b> clientes</span>
-                  <span><b>{formatMoney(stats.billing)}</b> volumen</span>
+                  <span><b>{formatMoney(stats.billing)}</b> contratado USD</span>
                 </div>
                 <i style={{ "--progress": `${stats.progress}%` } as React.CSSProperties} />
               </article>
@@ -231,13 +229,13 @@ export default function DashboardView({ workspace }: Props) {
           })}
           <div className="hq-ecosystem-grid" />
         </div>
-      </section>
+      </section>}
 
       <section className="hq-dashboard-lower">
         <div className="hq-portfolio">
           <div className="hq-section-title">
             <span><FolderKanban size={17} /> PORTAFOLIO ACTIVO</span>
-            <a href="/admin/projects">Ver todos <ArrowUpRight size={14} /></a>
+            {workspace.canRead("projects") && <Link to="/admin/projects">Ver todos <ArrowUpRight size={14} /></Link>}
           </div>
           <div className="hq-project-lines">
             {workspace.projects.length === 0 && <p className="hq-empty-state">No hay proyectos registrados todavía.</p>}

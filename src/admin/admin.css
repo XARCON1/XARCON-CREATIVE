@@ -16,3 +16,21 @@
 .hq-crm-empty{margin:auto;text-align:center;max-width:260px;color:#8599a2}.hq-crm-empty strong{display:block;color:#e9f4f5;margin:10px 0 4px}.hq-crm-empty p{font-size:11px;line-height:1.5}
 @media(max-width:1180px){.hq-crm-layout{grid-template-columns:280px 1fr}.hq-crm-context{grid-column:1/-1;border-left:0;border-top:1px solid rgba(255,255,255,.07);display:grid;grid-template-columns:repeat(3,1fr);align-items:start}.hq-crm-automation{margin-top:0}}
 @media(max-width:820px){.hq-conversations-top span{display:none}.hq-crm-layout{display:block}.hq-crm-inbox{border-right:0;border-bottom:1px solid rgba(255,255,255,.07)}.hq-crm-thread-list{max-height:280px}.hq-crm-messages{max-height:none;min-height:360px}.hq-crm-context{display:flex;border-left:0}.hq-message{max-width:90%}.hq-crm-channel-state b{display:none}}
+
+.hq-record-panel { padding: 1rem; border: 1px solid #33475c; border-radius: 14px; background: #101b2be8; }
+.hq-record-panel + .hq-record-panel { margin-top: 1rem; }
+.hq-record-panel h2 { margin: 0; font-size: clamp(1rem, 2vw, 1.25rem); }
+.hq-record-row { display: flex; justify-content: space-between; align-items: start; gap: .8rem; flex-wrap: wrap; border-top: 1px solid #33475c; padding: .85rem 0; }
+.hq-record-detail { display: flex; flex-wrap: wrap; gap: .35rem .85rem; color: #b1c0d2; margin-top: .35rem; overflow-wrap: anywhere; }
+.hq-record-detail a { color: #a3e9fd; }
+.hq-record-actions, .hq-record-action { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.hq-record-form { border: 1px solid #33475c; border-radius: 10px; padding: .8rem; margin: .75rem 0; }
+.hq-record-form fieldset, .hq-modal fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.hq-record-form textarea { width: 100%; color: inherit; background: #0a1423; border: 1px solid #405770; border-radius: 8px; padding: .65rem; resize: vertical; }
+.hq-record-form small { color: #afbdd0; }
+.hq-permission-list { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .4rem .8rem; grid-column: 1 / -1; }
+.hq-permission-list label { display: flex; gap: .3rem; align-items: center; }
+.hq-permission-list input { width: auto; }
+.hq-finance-filters { display: flex; gap: .65rem; flex-wrap: wrap; align-items: end; margin: 0 0 1rem; }
+.hq-inline-field { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin-top: .35rem; }
+.hq-inline-field select { max-width: 100%; color: inherit; border-radius: 6px; border: 1px solid #405770; background: #0a1423; padding: .35rem; }

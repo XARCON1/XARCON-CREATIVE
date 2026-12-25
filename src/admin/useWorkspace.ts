@@ -1,221 +1,77 @@
 import { useEffect, useState } from "react";
-import type {
-  Client,
-  CrmConversationStatus,
-  FinanceMovement,
-  Opportunity,
-  Project,
-  Receivable,
-  Task,
-} from "./data";
+import type { AdminIdentity } from "./firebaseAuth";
+import type { CrmConversation, Client, Project, Receivable, Task } from "./data";
+import { accountStatus, today } from "./finance";
 import {
-  createClient,
-  addConversationNote,
-  createMovement,
-  createOpportunity,
-  createProject,
-  createReceivable,
-  createTask,
-  markConversationRead,
-  registerPayment,
-  setConversationStatus,
-  subscribeWorkspace,
-  updateConversation,
-  updateOpportunityStage,
-  updateTaskStatus,
-  type WorkspaceConnection,
-  type WorkspaceLiveSnapshot,
+  addConversationNote, chargeSubscription, convertQuote, createClientFromConversation, createRecord, decideApproval, emptyWorkspace,
+  markConversationRead, registerPayment, requestApproval, saveMember, updateConversation,
+  updateRecord, watchWorkspace, type WorkspaceConnection,
 } from "./firebaseWorkspace";
 
-const emptySnapshot = (): WorkspaceLiveSnapshot => ({
-  clients: [],
-  projects: [],
-  tasks: [],
-  receivables: [],
-  opportunities: [],
-  movements: [],
-  conversations: [],
-  crmMessages: [],
-});
-
-export function useWorkspace(enabled: boolean, canWrite: boolean) {
-  const [state, setState] = useState<WorkspaceLiveSnapshot>(emptySnapshot);
+export function useWorkspace(identity: AdminIdentity | null) {
+  const [payload, setPayload] = useState(() => ({ signature: "", state: emptyWorkspace() }));
   const [connection, setConnection] = useState<WorkspaceConnection>("idle");
   const [error, setError] = useState<string | null>(null);
-  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const signature = identity ? JSON.stringify([identity.uid, identity.role, identity.read]) : "";
+
+  const state = payload.signature === signature ? payload.state : emptyWorkspace();
 
   useEffect(() => {
-    let active = true;
-    let unsubscribe: () => void = () => undefined;
-
-    if (!enabled) {
-      setState(emptySnapshot());
-      setConnection("idle");
-      setError(null);
-      return () => undefined;
-    }
-
-    setConnection("connecting");
+    setPayload({ signature, state: emptyWorkspace() });
     setError(null);
+    if (!identity) {
+      setConnection("idle");
+      return;
+    }
+    setConnection("connecting");
+    return watchWorkspace(identity, (data, ready) => {
+      setPayload({ signature, state: data });
+      setConnection(ready ? "live" : "connecting");
+      setError(null);
+    }, (cause) => {
+      setConnection("error");
+      setError(cause.message);
+    });
+  }, [signature]);
 
-    void subscribeWorkspace(
-      (snapshot, ready) => {
-        if (!active) return;
-        setState(snapshot);
-        setSavedAt(new Date());
-        setConnection(ready ? "live" : "connecting");
-      },
-      (cause) => {
-        if (!active) return;
-        setConnection("error");
-        setError(cause.message || "No fue posible sincronizar Firestore.");
-      },
-    )
-      .then((cleanup) => {
-        if (!active) {
-          cleanup();
-          return;
-        }
-        unsubscribe = cleanup;
-      })
-      .catch((cause: unknown) => {
-        if (!active) return;
-        setConnection("error");
-        setError(cause instanceof Error ? cause.message : "No fue posible conectar Firestore.");
-      });
+  const addClient = (input: Omit<Client, "id" | "joinedAt" | "billed" | "pending" | "notes">) =>
+    createRecord("clients", { ...input, joinedAt: today(), billed: 0, pending: 0, notes: "" });
 
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, [enabled]);
+  const addProject = (input: Omit<Project, "id" | "collaborators" | "advance" | "pending" | "startedAt"> & { advance?: number }) =>
+    createRecord("projects", { ...input, collaborators: [], advance: 0, pending: input.contracted, startedAt: today() });
 
-  const ensureEnabled = () => {
-    if (!enabled) throw new Error("workspace-not-authenticated");
-    if (!canWrite) throw new Error("workspace-read-only");
-  };
+  const addReceivable = (input: Omit<Receivable, "id" | "status" | "payments">) =>
+    createRecord("receivables", {
+      ...input,
+      status: accountStatus(input),
+      payments: input.paid ? [{ id: "opening", date: today(), amount: input.paid, note: "Saldo inicial" }] : [],
+    });
 
-  const api = {
-    async markConversationRead(id: string) {
-      ensureEnabled();
-      await markConversationRead(id);
-    },
-
-    async setConversationStatus(id: string, status: CrmConversationStatus) {
-      ensureEnabled();
-      await setConversationStatus(id, status);
-    },
-
-    async linkConversationToClient(id: string, clientId: string) {
-      ensureEnabled();
-      await updateConversation(id, {
-        clientId,
-        updatedAt: new Date().toISOString(),
-      });
-    },
-
-    async addConversationNote(conversationId: string, body: string, authorName: string) {
-      ensureEnabled();
-      if (!body.trim()) return;
-      await addConversationNote(conversationId, body, authorName);
-    },
-
-    async toggleTask(id: string) {
-      ensureEnabled();
-      const task = state.tasks.find((item) => item.id === id);
-      if (!task) return;
-      const status: Task["status"] = task.status === "Terminada" ? "Pendiente" : "Terminada";
-      await updateTaskStatus(id, status);
-    },
-
-    async addPayment(receivableId: string, amount: number, note = "Abono manual") {
-      ensureEnabled();
-      await registerPayment(receivableId, amount, note);
-    },
-
-    async moveOpportunity(id: string, stage: Opportunity["stage"]) {
-      ensureEnabled();
-      await updateOpportunityStage(id, stage);
-    },
-
-    async addClient(input: Omit<Client, "id" | "joinedAt" | "billed" | "pending" | "notes">) {
-      ensureEnabled();
-      return createClient({
-        ...input,
-        joinedAt: new Date().toISOString().slice(0, 10),
-        billed: 0,
-        pending: 0,
-        notes: "Registro creado desde XARCON HQ.",
-      });
-    },
-
-    async addProject(
-      input: Omit<
-        Project,
-        "id" | "collaborators" | "advance" | "pending" | "startedAt"
-      > & { advance?: number },
-    ) {
-      ensureEnabled();
-      const advance = Math.max(0, input.advance ?? 0);
-      return createProject({
-        ...input,
-        collaborators: [],
-        advance,
-        pending: Math.max(0, input.contracted - advance),
-        startedAt: new Date().toISOString().slice(0, 10),
-      });
-    },
-
-    async addTask(input: Omit<Task, "id">) {
-      ensureEnabled();
-      return createTask(input);
-    },
-
-    async addReceivable(input: Omit<Receivable, "id" | "status" | "payments">) {
-      ensureEnabled();
-      const remaining = Math.max(0, input.total - input.paid);
-      const today = new Date().toISOString().slice(0, 10);
-      const status: Receivable["status"] =
-        remaining === 0
-          ? "al día"
-          : input.paid > 0
-            ? "parcialmente pagado"
-            : input.dueDate < today
-              ? "vencido"
-              : "pendiente";
-
-      return createReceivable({
-        ...input,
-        status,
-        payments:
-          input.paid > 0
-            ? [{
-                id: `pay-${Date.now()}`,
-                date: today,
-                amount: input.paid,
-                note: "Saldo inicial registrado",
-              }]
-            : [],
-      });
-    },
-
-    async addOpportunity(input: Omit<Opportunity, "id">) {
-      ensureEnabled();
-      return createOpportunity(input);
-    },
-
-    async addMovement(input: Omit<FinanceMovement, "id">) {
-      ensureEnabled();
-      return createMovement(input);
-    },
+  const toggleTask = async (id: string) => {
+    const item = state.tasks.find((task) => task.id === id);
+    if (item) await updateRecord("tasks", id, { status: item.status === "Terminada" ? "Pendiente" : "Terminada" });
   };
 
   return {
     ...state,
-    ...api,
-    canWrite,
-    connection,
-    error,
-    savedAt,
+    clients: [...state.clients].sort((a, b) => b.joinedAt.localeCompare(a.joinedAt)),
+    projects: [...state.projects].sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
+    tasks: [...state.tasks].sort((a, b) => a.deadline.localeCompare(b.deadline)),
+    movements: [...state.movements].sort((a, b) => b.date.localeCompare(a.date)),
+    conversations: [...state.conversations].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+    connection: payload.signature === signature ? connection : "connecting" as const, error, canWrite: false,
+    canRead: (module: import("./access").Module) => Boolean(identity?.read.includes(module)),
+    allowsWrite: (module: import("./access").Module) => Boolean(identity?.write.includes(module)),
+    identity,
+    createRecord, createClientFromConversation, updateRecord, updateConversation, addConversationNote, markConversationRead, registerPayment,
+    saveMember, chargeSubscription, convertQuote, requestApproval, decideApproval,
+    addClient, addProject, addReceivable, toggleTask,
+    addTask: (input: Omit<Task, "id">) => createRecord("tasks", input),
+    addOpportunity: (input: Omit<import("./data").Opportunity, "id">) => createRecord("opportunities", input),
+    addMovement: (input: Omit<import("./data").FinanceMovement, "id">) => createRecord("movements", input),
+    addPayment: (id: string, amount: number, note = "") => registerPayment("receivables", id, amount, note),
+    moveOpportunity: (id: string, stage: import("./data").Opportunity["stage"]) => updateRecord("opportunities", id, { stage }),
+    linkConversationToClient: (id: string, clientId: string) => updateConversation(id, { clientId }),
+    setConversationStatus: (id: string, status: CrmConversation["status"]) => updateConversation(id, { status }),
   };
 }

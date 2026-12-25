@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import AdminBackdrop from "./AdminBackdrop";
 import { Symbol } from "../components/Logo";
+import type { Module } from "./access";
 import type { AdminIdentity } from "./firebaseAuth";
 import type { ReturnTypeWorkspace } from "./workspaceTypes";
 
@@ -41,7 +42,7 @@ type Props = {
 const navGroups = [
   {
     label: "INTELIGENCIA",
-    items: [["/admin/commander", "Commander", Command]],
+    items: [["/admin/commander", "Commander", Command], ["/admin/approvals", "Aprobaciones", ShieldCheck]],
   },
   {
     label: "OPERACIONES",
@@ -51,6 +52,8 @@ const navGroups = [
       ["/admin/clients", "Clientes", Users],
       ["/admin/projects", "Proyectos", FolderKanban],
       ["/admin/tasks", "Tareas", Activity],
+      ["/admin/support", "Soporte", MessageSquareText],
+      ["/admin/notices", "Avisos", Activity],
     ],
   },
   {
@@ -58,6 +61,8 @@ const navGroups = [
     items: [
       ["/admin/finance", "Finanzas", CircleDollarSign],
       ["/admin/receivables", "Cobros", BadgeDollarSign],
+      ["/admin/payables", "Pagos", WalletCards],
+      ["/admin/subscriptions", "Suscripciones", BadgeDollarSign],
       ["/admin/sales", "Pipeline", BriefcaseBusiness],
       ["/admin/quotes", "Cotizaciones", WalletCards],
     ],
@@ -67,12 +72,20 @@ const navGroups = [
     items: [
       ["/admin/calendar", "Calendario", CalendarDays],
       ["/admin/documents", "Documentos", FileText],
-      ["/admin/marketing", "Marketing", Megaphone],
+      ["/admin/catalog", "Catálogo", Building2],
+      ["/admin/audit", "Historial", Activity],
       ["/admin/team", "Equipo", ShieldCheck],
       ["/admin/settings", "Ajustes", Settings],
     ],
   },
 ] as const;
+
+const navPermission: Record<string, Module> = {
+  "/admin/commander": "commander", "/admin/conversations": "crm", "/admin/clients": "crm",
+  "/admin/projects": "projects", "/admin/tasks": "tasks", "/admin/support": "support", "/admin/notices": "notifications",
+  "/admin/finance": "finance", "/admin/receivables": "finance", "/admin/payables": "finance", "/admin/subscriptions": "finance",
+  "/admin/sales": "sales", "/admin/quotes": "sales", "/admin/documents": "documents", "/admin/catalog": "catalog", "/admin/audit": "audit",
+};
 
 type SearchItem = {
   id: string;
@@ -88,9 +101,16 @@ export default function AdminShell({ children, identity, workspace, workspaceSta
   const input = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
+  const show = (path: string) => {
+    if (path === "/admin/team") return identity.role === "owner";
+    if (path === "/admin/approvals") return workspace.canRead("commander") || workspace.canRead("approvals");
+    return !navPermission[path] || workspace.canRead(navPermission[path]);
+  };
+  const groups = navGroups.map((group) => ({ ...group, items: group.items.filter(([to]) => show(to)) })).filter((group) => group.items.length);
+
   const searchItems = useMemo<SearchItem[]>(
     () => [
-      { id: "commander", title: "XARCON Commander", meta: "Centro de inteligencia", path: "/admin/commander" },
+      ...(identity.read.includes("commander") ? [{ id: "commander", title: "XARCON Commander", meta: "Centro de inteligencia", path: "/admin/commander" }] : []),
       ...workspace.clients.map((item) => ({
         id: `client-${item.id}`,
         title: item.name,
@@ -116,7 +136,7 @@ export default function AdminShell({ children, identity, workspace, workspaceSta
         path: `/admin/conversations?focus=${item.id}`,
       })),
     ],
-    [workspace.clients, workspace.projects, workspace.tasks, workspace.conversations],
+    [identity.read, workspace.clients, workspace.projects, workspace.tasks, workspace.conversations],
   );
 
   const results = useMemo(() => {
@@ -168,7 +188,7 @@ export default function AdminShell({ children, identity, workspace, workspaceSta
         </div>
 
         <nav className="hq-nav">
-          {navGroups.map((group) => (
+          {groups.map((group) => (
             <div className="hq-nav-group" key={group.label}>
               <span className="hq-nav-label">{group.label}</span>
               {group.items.map(([to, label, Icon]) => (
@@ -216,24 +236,24 @@ export default function AdminShell({ children, identity, workspace, workspaceSta
             </div>
           </div>
           <div className="hq-top-actions">
-            <button className="hq-conversations-top" onClick={() => go("/admin/conversations")}>
+            {show("/admin/conversations") && <button className="hq-conversations-top" onClick={() => go("/admin/conversations")}>
               <MessageSquareText size={16} />
               <span>Conversaciones</span>
               {workspace.conversations.reduce((sum, item) => sum + item.unreadCount, 0) > 0 && (
                 <b>{workspace.conversations.reduce((sum, item) => sum + item.unreadCount, 0)}</b>
               )}
-            </button>
+            </button>}
             <button className="hq-command-trigger" onClick={() => setPaletteOpen(true)}>
               <Search size={16} />
               <span>Buscar o ejecutar</span>
               <kbd>Ctrl K</kbd>
             </button>
-            <button className="hq-ai-preview" type="button" title="Abrir XARCON Commander" onClick={() => go("/admin/commander")}>
+            {show("/admin/commander") && <button className="hq-ai-preview" type="button" title="Abrir XARCON Commander" onClick={() => go("/admin/commander")}>
               <Sparkles size={16} /> <span>Commander</span>
-            </button>
-            <div className="hq-owner-chip" aria-label={`Sesión ${identity.role === "owner" ? "Owner" : "Viewer"} · ${identity.email}`}>
+            </button>}
+            <div className="hq-owner-chip" aria-label={`Sesión ${identity.role} · ${identity.email}`}>
               <span>{identity.displayName.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>
-              <div><strong>{identity.displayName}</strong><small>{identity.role === "owner" ? "Owner · Google" : "Viewer · Solo lectura"}</small></div>
+              <div><strong>{identity.displayName}</strong><small>{identity.role === "owner" ? "Propietario" : identity.role === "viewer" ? "Consulta" : "Colaborador"}</small></div>
             </div>
           </div>
         </header>
@@ -250,7 +270,7 @@ export default function AdminShell({ children, identity, workspace, workspaceSta
         </main>
 
         <nav className="hq-mobile-dock" aria-label="Accesos principales móvil">
-          {navGroups[1].items.slice(0, 4).map(([to, label, Icon]) => (
+          {navGroups[1].items.filter(([to]) => show(to)).slice(0, 4).map(([to, label, Icon]) => (
             <NavLink key={to} to={to} className={({ isActive }) => (isActive ? "active" : "")}>
               <Icon size={18} />
               <span>{label}</span>
@@ -284,9 +304,9 @@ export default function AdminShell({ children, identity, workspace, workspaceSta
             </div>
             <div className="hq-palette-quick">
               <button onClick={() => go("/admin/commander")}><Command size={15} /> Abrir Commander</button>
-              <button disabled={!workspace.canWrite} onClick={() => go("/admin/tasks?new=1")}><Activity size={15} /> Crear tarea</button>
-              <button disabled={!workspace.canWrite} onClick={() => go("/admin/finance?new=income")}><CircleDollarSign size={15} /> Registrar ingreso</button>
-              <button disabled={!workspace.canWrite} onClick={() => go("/admin/clients?new=1")}><Users size={15} /> Crear cliente</button>
+              <button disabled={!workspace.allowsWrite("tasks")} onClick={() => go("/admin/tasks?new=1")}><Activity size={15} /> Crear tarea</button>
+              <button disabled={!workspace.allowsWrite("finance")} onClick={() => go("/admin/finance?new=income")}><CircleDollarSign size={15} /> Registrar ingreso</button>
+              <button disabled={!workspace.allowsWrite("crm")} onClick={() => go("/admin/clients?new=1")}><Users size={15} /> Crear cliente</button>
             </div>
             <div className="hq-palette-results">
               <span className="hq-palette-heading">RESULTADOS</span>

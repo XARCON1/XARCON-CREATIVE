@@ -2,104 +2,426 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isXarconOwner() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email == "norvingarcia220@gmail.com"
-        && request.auth.token.firebase.sign_in_provider == "google.com";
-    }
-
-    function isVerifiedGoogle() {
+    function verifiedGoogle() {
       return request.auth != null
         && request.auth.token.email_verified == true
         && request.auth.token.firebase.sign_in_provider == "google.com";
     }
 
-    function isXarconViewer() {
-      return isVerifiedGoogle()
-        && exists(/databases/$(database)/documents/adminMembers/$(request.auth.token.email))
-        && get(/databases/$(database)/documents/adminMembers/$(request.auth.token.email)).data.role == "viewer";
+    function owner() {
+      return verifiedGoogle() && request.auth.token.email == "norvingarcia220@gmail.com";
     }
 
-    // A Google user may read only their own membership. Owner retains all administration.
-    match /adminMembers/{email} {
-      allow get: if isVerifiedGoogle() && request.auth.token.email == email;
+    function member() {
+      return get(/databases/$(database)/documents/adminMembers/$(request.auth.token.email.lower())).data;
     }
 
-    // Delegate only the actual HQ collections, not arbitrary workspace data.
-    match /workspaces/xarcon/{collection}/{recordId} {
-      allow read: if collection in ["clients", "projects", "tasks", "receivables", "opportunities", "financeMovements"]
-        && isXarconViewer();
+    function activeMember() {
+      return verifiedGoogle()
+        && exists(/databases/$(database)/documents/adminMembers/$(request.auth.token.email.lower()))
+        && member().get("active", true) == true && member().role in ["viewer", "staff"];
     }
 
-    function isValidWebsiteConversation() {
-      return request.resource.data.keys().hasOnly([
-          "source",
-          "channel",
-          "status",
-          "contactName",
-          "email",
-          "phone",
-          "company",
-          "clientId",
-          "subject",
-          "initialMessage",
-          "preview",
-          "budget",
-          "assignedTo",
-          "unreadCount",
-          "automationEligible",
-          "externalConversationId",
-          "externalContactId",
-          "createdAt",
-          "updatedAt"
-        ])
-        && request.resource.data.source == "website"
-        && request.resource.data.channel == "web_form"
-        && request.resource.data.status == "new"
-        && request.resource.data.contactName is string
-        && request.resource.data.contactName.size() >= 2
-        && request.resource.data.contactName.size() <= 100
-        && request.resource.data.email is string
-        && request.resource.data.email.size() >= 5
-        && request.resource.data.email.size() <= 200
-        && request.resource.data.subject is string
-        && request.resource.data.subject.size() >= 2
-        && request.resource.data.subject.size() <= 120
-        && request.resource.data.initialMessage is string
-        && request.resource.data.initialMessage.size() >= 10
-        && request.resource.data.initialMessage.size() <= 4000
-        && request.resource.data.preview is string
-        && request.resource.data.preview.size() <= 180
-        && request.resource.data.company is string
-        && request.resource.data.company.size() <= 150
-        && request.resource.data.phone is string
-        && request.resource.data.phone.size() <= 40
-        && request.resource.data.budget is string
-        && request.resource.data.budget.size() <= 100
-        && request.resource.data.clientId == ""
-        && request.resource.data.assignedTo == ""
-        && request.resource.data.unreadCount == 1
+    function staffCanWrite(module) {
+      return activeMember() && member().role == "staff" && module in member().get("write", []);
+    }
+
+    function canWrite(module) {
+      return owner() || staffCanWrite(module);
+    }
+
+    function canRead(module) {
+      return owner() || (activeMember() && (
+        module in member().get("read", member().role == "viewer"
+          ? ["crm", "sales", "projects", "tasks", "finance", "commander"] : [])
+        || (member().role == "staff" && module in member().get("write", []))
+      ));
+    }
+
+    function workspace(name, id) {
+      return /databases/$(database)/documents/workspaces/xarcon/$(name)/$(id);
+    }
+
+    function limitPath() {
+      return workspace("writeLimits", request.auth.uid);
+    }
+
+    function auditSubject(name, id) {
+      return name in ["adminMembers", "crmConversations", "crmMessages"]
+        ? /databases/$(database)/documents/$(name)/$(id)
+        : workspace(name, id);
+    }
+
+    function subjectChanged(event) {
+      let subject = auditSubject(event.target, event.recordId);
+      return event.target in [
+        "adminMembers", "crmConversations", "crmMessages", "clients", "projects", "tasks",
+        "opportunities", "quotes", "financeMovements", "receivables", "payables", "catalog",
+        "subscriptions", "milestones", "documents", "tickets", "notices", "approvals"
+      ] && existsAfter(subject) && (!exists(subject) || getAfter(subject).data != get(subject).data);
+    }
+
+    function audited(name, id) {
+      let rate = getAfter(limitPath()).data;
+      let event = getAfter(workspace("audit", rate.auditId)).data;
+      return rate.at == request.time && event.at == request.time && event.uid == request.auth.uid
+        && name in event.targets && event.targets[name] == id;
+    }
+
+    function text(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    function isoDate(value) {
+      return value is string && value.matches("^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$");
+    }
+
+    function email(value) {
+      return text(value, 5, 200) && value.matches("^[^ @]+@[^ @]+[.][^ @]+$");
+    }
+
+    function division(value) {
+      return value in ["creative", "realty", "construction"];
+    }
+
+    function priority(value) {
+      return value in ["low", "medium", "high", "critical"];
+    }
+
+    function currency(value) {
+      return value in ["USD", "NIO"];
+    }
+
+    function money(value) {
+      return value is number && value >= 0 && value <= 1000000000;
+    }
+
+    function identifier(value) {
+      return value is string && value.matches("^[A-Za-z0-9_-]{1,120}$");
+    }
+
+    function optionalRef(name, id) {
+      return id == "" || (identifier(id) && exists(workspace(name, id)));
+    }
+
+    function linked(clientId, projectId) {
+      return optionalRef("clients", clientId) && optionalRef("projects", projectId)
+        && (clientId == "" || projectId == "" || get(workspace("projects", projectId)).data.clientId == clientId);
+    }
+
+    function https(value) {
+      return value == "" || (text(value, 9, 500) && value.matches("^https://[^ ]+$"));
+    }
+
+    function archived(data) {
+      return data.get("archived", false) is bool;
+    }
+
+    function permissionList(list) {
+      return list is list && list.hasOnly([
+        "crm", "sales", "projects", "tasks", "finance", "documents", "catalog",
+        "support", "notifications", "commander", "approvals", "audit"
+      ]);
+    }
+
+    match /adminMembers/{userEmail} {
+      allow get: if owner() || (verifiedGoogle() && request.auth.token.email.lower() == userEmail);
+      allow list: if owner();
+      allow create, update: if owner() && audited("adminMembers", userEmail)
+        && email(userEmail) && userEmail == userEmail.lower() && userEmail != "norvingarcia220@gmail.com"
+        && request.resource.data.keys().hasOnly(["role", "active", "name", "department", "read", "write"])
+        && request.resource.data.role in ["viewer", "staff"] && request.resource.data.active is bool
+        && text(request.resource.data.name, 1, 120) && text(request.resource.data.department, 1, 100)
+        && permissionList(request.resource.data.read) && permissionList(request.resource.data.write)
+        && (request.resource.data.role == "staff" || request.resource.data.write.size() == 0);
+    }
+
+    match /workspaces/xarcon/writeLimits/{uid} {
+      allow create, update: if (owner() || activeMember()) && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(["at", "auditId"])
+        && request.resource.data.at == request.time && identifier(request.resource.data.auditId)
+        && (!exists(limitPath()) || request.time >= resource.data.at + duration.value(250, "ms"))
+        && getAfter(workspace("audit", request.resource.data.auditId)).data.uid == uid
+        && getAfter(workspace("audit", request.resource.data.auditId)).data.at == request.time;
+    }
+
+    match /workspaces/xarcon/audit/{id} {
+      allow get: if canRead("audit");
+      allow list: if canRead("audit") && request.query.limit <= 100;
+      allow create: if (owner() || activeMember())
+        && request.resource.data.keys().hasOnly(["target", "recordId", "targets", "action", "uid", "at"])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+        && text(request.resource.data.action, 1, 50) && text(request.resource.data.recordId, 1, 200)
+        && request.resource.data.targets is map && request.resource.data.targets.size() <= 3
+        && request.resource.data.targets[request.resource.data.target] == request.resource.data.recordId
+        && subjectChanged(request.resource.data)
+        && getAfter(limitPath()).data.auditId == id && getAfter(limitPath()).data.at == request.time;
+    }
+
+    function validClient(d) {
+      return d.keys().hasOnly(["name", "company", "phone", "whatsapp", "email", "location",
+        "division", "type", "joinedAt", "status", "billed", "pending", "nextAction", "notes"])
+        && text(d.name, 1, 120) && email(d.email) && text(d.phone, 0, 40)
+        && text(d.get("company", ""), 0, 150) && text(d.get("whatsapp", ""), 0, 40)
+        && text(d.location, 0, 150) && division(d.division) && isoDate(d.joinedAt)
+        && d.status in ["Activo", "Prospecto", "Pausado"] && d.type in ["Empresa", "Particular", "Aliado"]
+        && money(d.billed) && money(d.pending) && text(d.nextAction, 0, 500) && text(d.notes, 0, 4000);
+    }
+
+    match /workspaces/xarcon/clients/{id} {
+      allow read: if canRead("crm");
+      allow create, update: if canWrite("crm") && audited("clients", id) && validClient(request.resource.data);
+    }
+
+    function validProject(d) {
+      return d.keys().hasOnly(["name", "clientId", "division", "description", "owner", "collaborators",
+        "contracted", "advance", "pending", "startedAt", "targetAt", "progress", "priority", "status",
+        "technologies", "githubUrl", "productionUrl", "currency", "budget", "quoteId"])
+        && text(d.name, 1, 160) && optionalRef("clients", d.clientId) && division(d.division)
+        && text(d.description, 0, 5000) && text(d.owner, 0, 160)
+        && d.collaborators is list && d.collaborators.size() <= 30
+        && money(d.contracted) && money(d.advance) && money(d.pending) && money(d.get("budget", 0))
+        && currency(d.get("currency", "USD")) && isoDate(d.startedAt) && (d.targetAt == "" || isoDate(d.targetAt))
+        && d.progress is int && d.progress >= 0 && d.progress <= 100 && priority(d.priority)
+        && d.status in ["Prospecto", "Propuesta", "Aprobado", "Activo", "En pausa", "En revisión", "Terminado", "Entregado", "Cancelado"]
+        && d.technologies is list && d.technologies.size() <= 25
+        && https(d.get("githubUrl", "")) && https(d.get("productionUrl", ""));
+    }
+
+    match /workspaces/xarcon/projects/{id} {
+      allow read: if canRead("projects");
+      allow create: if canWrite("projects") && audited("projects", id) && validProject(request.resource.data)
+        && (request.resource.data.get("quoteId", "") == ""
+          || (canRead("sales") && id == "quote_" + request.resource.data.quoteId
+            && get(workspace("quotes", request.resource.data.quoteId)).data.status == "Aceptada"
+            && get(workspace("quotes", request.resource.data.quoteId)).data.clientId == request.resource.data.clientId));
+      allow update: if canWrite("projects") && audited("projects", id) && validProject(request.resource.data)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["clientId", "startedAt", "quoteId", "currency", "advance", "pending"]);
+    }
+
+    function validTask(d) {
+      return d.keys().hasOnly(["title", "projectId", "division", "owner", "priority", "status", "deadline", "description"])
+        && text(d.title, 1, 160) && optionalRef("projects", d.get("projectId", "")) && division(d.division)
+        && text(d.owner, 1, 160) && priority(d.priority) && isoDate(d.deadline)
+        && d.status in ["Pendiente", "En curso", "Bloqueada", "En revisión", "Terminada"]
+        && text(d.description, 0, 4000);
+    }
+
+    match /workspaces/xarcon/tasks/{id} {
+      allow read: if canRead("tasks");
+      allow create, update: if canWrite("tasks") && audited("tasks", id) && validTask(request.resource.data);
+    }
+
+    function validOpportunity(d) {
+      return d.keys().hasOnly(["clientId", "clientName", "service", "division", "value", "owner", "source", "nextAction", "date", "stage"])
+        && optionalRef("clients", d.get("clientId", "")) && text(d.clientName, 1, 160) && text(d["service"], 1, 160)
+        && division(d.division) && money(d.value) && text(d.owner, 0, 160) && text(d.source, 0, 160)
+        && text(d.nextAction, 0, 500) && isoDate(d.date)
+        && d.stage in ["Lead", "Contactado", "Reunión", "Propuesta", "Negociación", "Ganado", "Perdido"];
+    }
+
+    match /workspaces/xarcon/opportunities/{id} {
+      allow read: if canRead("sales");
+      allow create, update: if canWrite("sales") && audited("opportunities", id) && validOpportunity(request.resource.data);
+    }
+
+    function validQuote(d) {
+      return d.keys().hasOnly(["clientId", "opportunityId", "catalogId", "title", "scope", "division", "total", "currency", "validUntil", "status", "archived"])
+        && d.clientId != "" && optionalRef("clients", d.clientId)
+        && optionalRef("opportunities", d.opportunityId) && optionalRef("catalog", d.catalogId)
+        && (d.opportunityId == "" || get(workspace("opportunities", d.opportunityId)).data.get("clientId", "") in ["", d.clientId])
+        && text(d.title, 1, 160) && text(d.scope, 1, 5000) && division(d.division)
+        && money(d.total) && currency(d.currency) && isoDate(d.validUntil)
+        && d.status in ["Borrador", "Enviada", "Aceptada", "Rechazada"] && archived(d);
+    }
+
+    match /workspaces/xarcon/quotes/{id} {
+      allow read: if canRead("sales");
+      allow create, update: if canWrite("sales") && audited("quotes", id) && validQuote(request.resource.data)
+        && (!exists(workspace("projects", "quote_" + id))
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(["archived"]));
+    }
+
+    function validMovement(d) {
+      return d.keys().hasOnly(["kind", "label", "amount", "currency", "division", "projectId", "clientId",
+        "method", "date", "category", "settlement", "accountId"])
+        && d.kind in ["income", "expense"] && text(d.label, 1, 160) && money(d.amount) && d.amount > 0
+        && currency(d.currency) && division(d.division) && linked(d.get("clientId", ""), d.get("projectId", ""))
+        && (d.get("projectId", "") == "" || get(workspace("projects", d.projectId)).data.get("currency", "USD") == d.currency)
+        && text(d.method, 1, 160) && text(d.category, 1, 120) && isoDate(d.date);
+    }
+
+    function movementSettlement(d, id) {
+      let account = workspace(d.settlement, d.accountId);
+      let after = getAfter(account).data;
+      return d.settlement in ["receivables", "payables"] && identifier(d.accountId)
+        && after.lastMovementId == id && get(account).data.get("lastMovementId", "") != id
+        && d.kind == (d.settlement == "receivables" ? "income" : "expense")
+        && d.currency == after.get("currency", "USD") && d.projectId == after.projectId
+        && d.clientId == after.get("clientId", "");
+    }
+
+    match /workspaces/xarcon/financeMovements/{id} {
+      allow read: if canRead("finance");
+      allow create: if canWrite("finance") && audited("financeMovements", id) && validMovement(request.resource.data)
+        && (request.resource.data.keys().hasAny(["settlement", "accountId"]) ? movementSettlement(request.resource.data, id) : true);
+    }
+
+    function validAccount(d, kind) {
+      return money(d.total) && d.total > 0 && money(d.paid) && d.paid <= d.total
+        && currency(d.get("currency", "USD")) && isoDate(d.dueDate) && d.payments is list && d.payments.size() <= 500
+        && d.status in ["al día", "pendiente", "vencido", "parcialmente pagado"]
+        && text(d.get("label", ""), 0, 160)
+        && (d.projectId == "" || get(workspace("projects", d.projectId)).data.get("currency", "USD") == d.get("currency", "USD"))
+        && (kind == "receivables"
+          ? d.clientId != "" && linked(d.clientId, d.projectId) && optionalRef("subscriptions", d.get("subscriptionId", ""))
+          : text(d.vendor, 1, 160) && optionalRef("projects", d.projectId) && division(d.division));
+    }
+
+    function validSettlement(d, previous, kind, id) {
+      let payment = d.payments[d.payments.size() - 1];
+      let movementRef = workspace("financeMovements", d.lastMovementId);
+      let movement = getAfter(movementRef).data;
+      return d.diff(previous).affectedKeys().hasOnly(["paid", "status", "payments", "lastMovementId"])
+        && identifier(d.lastMovementId) && !exists(movementRef)
+        && d.paid > previous.paid && d.payments.size() == previous.get("payments", []).size() + 1
+        && d.payments == previous.get("payments", []).concat([payment])
+        && payment.keys().hasOnly(["id", "amount", "date", "note"])
+        && payment.id == d.lastMovementId && payment.amount == movement.amount && payment.date == movement.date
+        && text(payment.note, 0, 160) && movement.settlement == kind && movement.accountId == id
+        && d.paid >= previous.paid + movement.amount - 0.000001
+        && d.paid <= previous.paid + movement.amount + 0.000001;
+    }
+
+    function accountKeys(d, kind) {
+      return d.keys().hasOnly(kind == "receivables"
+        ? ["clientId", "projectId", "currency", "label", "subscriptionId", "total", "paid", "dueDate", "status", "payments"]
+        : ["vendor", "projectId", "currency", "label", "division", "total", "paid", "dueDate", "status", "payments"]);
+    }
+
+    match /workspaces/xarcon/{kind}/{id} {
+      allow read: if kind in ["receivables", "payables"] && canRead("finance");
+      allow create: if kind in ["receivables", "payables"] && canWrite("finance") && audited(kind, id)
+        && accountKeys(request.resource.data, kind) && validAccount(request.resource.data, kind)
+        && request.resource.data.payments.size() == (request.resource.data.paid == 0 ? 0 : 1);
+      allow update: if kind in ["receivables", "payables"] && canWrite("finance") && audited(kind, id)
+        && validAccount(request.resource.data, kind) && validSettlement(request.resource.data, resource.data, kind, id);
+    }
+
+    match /workspaces/xarcon/catalog/{id} {
+      allow read: if canRead("catalog");
+      allow create, update: if canWrite("catalog") && audited("catalog", id)
+        && request.resource.data.keys().hasOnly(["title", "description", "type", "price", "currency", "interval", "archived"])
+        && text(request.resource.data.title, 1, 160) && text(request.resource.data.description, 0, 3000)
+        && request.resource.data.type in ["Producto", "Servicio", "Membresía"]
+        && money(request.resource.data.price) && currency(request.resource.data.currency)
+        && (request.resource.data.type == "Membresía"
+          ? request.resource.data.interval in ["Mensual", "Anual"] : request.resource.data.interval == "Único")
+        && archived(request.resource.data);
+    }
+
+    function validSubscription(d) {
+      return d.keys().hasOnly(["clientId", "projectId", "catalogId", "price", "currency", "interval", "nextDue", "archived"])
+        && d.clientId != "" && linked(d.clientId, d.projectId)
+        && identifier(d.catalogId) && get(workspace("catalog", d.catalogId)).data.type == "Membresía"
+        && money(d.price) && d.price > 0 && currency(d.currency)
+        && (d.projectId == "" || get(workspace("projects", d.projectId)).data.get("currency", "USD") == d.currency)
+        && d.interval in ["Mensual", "Anual"] && isoDate(d.nextDue) && archived(d);
+    }
+
+    match /workspaces/xarcon/subscriptions/{id} {
+      allow read: if canRead("finance");
+      allow create, update: if canWrite("finance") && audited("subscriptions", id) && validSubscription(request.resource.data);
+    }
+
+    match /workspaces/xarcon/milestones/{id} {
+      allow read: if canRead("projects");
+      allow create, update: if canWrite("projects") && audited("milestones", id)
+        && request.resource.data.keys().hasOnly(["projectId", "title", "date", "status", "archived"])
+        && identifier(request.resource.data.projectId) && optionalRef("projects", request.resource.data.projectId)
+        && text(request.resource.data.title, 1, 160) && isoDate(request.resource.data.date)
+        && request.resource.data.status in ["Pendiente", "En curso", "Entregada"] && archived(request.resource.data);
+    }
+
+    match /workspaces/xarcon/documents/{id} {
+      allow read: if canRead("documents");
+      allow create: if canWrite("documents") && audited("documents", id)
+        && request.resource.data.keys().hasOnly(["title", "type", "clientId", "projectId", "fileName", "storagePath", "date", "archived"])
+        && text(request.resource.data.title, 1, 160) && text(request.resource.data.fileName, 1, 180)
+        && request.resource.data.type in ["Contrato", "Factura", "Recibo", "Propuesta", "Entregable", "Otro"]
+        && linked(request.resource.data.clientId, request.resource.data.projectId)
+        && request.resource.data.storagePath == "hq-files/" + request.auth.uid + "/" + id
+        && isoDate(request.resource.data.date) && archived(request.resource.data);
+      allow update: if canWrite("documents") && audited("documents", id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["archived"]) && archived(request.resource.data);
+    }
+
+    match /workspaces/xarcon/tickets/{id} {
+      allow read: if canRead("support");
+      allow create, update: if canWrite("support") && audited("tickets", id)
+        && request.resource.data.keys().hasOnly(["title", "clientId", "projectId", "owner", "description", "priority", "status", "archived"])
+        && linked(request.resource.data.clientId, request.resource.data.projectId)
+        && text(request.resource.data.title, 1, 160) && text(request.resource.data.owner, 0, 160)
+        && text(request.resource.data.description, 1, 4000) && request.resource.data.priority in ["Normal", "Alta", "Urgente"]
+        && request.resource.data.status in ["Abierta", "En curso", "Resuelta"] && archived(request.resource.data);
+    }
+
+    match /workspaces/xarcon/notices/{id} {
+      allow read: if canRead("notifications");
+      allow create, update: if canWrite("notifications") && audited("notices", id)
+        && request.resource.data.keys().hasOnly(["title", "detail", "date", "archived"])
+        && text(request.resource.data.title, 1, 160) && text(request.resource.data.detail, 1, 4000)
+        && isoDate(request.resource.data.date) && archived(request.resource.data);
+    }
+
+    match /workspaces/xarcon/approvals/{id} {
+      allow read: if canRead("commander") || canRead("approvals");
+      allow create: if canWrite("commander") && audited("approvals", id)
+        && request.resource.data.keys().hasOnly(["projectId", "operation", "detail", "status", "requestedBy", "decidedBy", "createdAt", "decidedAt"])
+        && identifier(request.resource.data.projectId) && optionalRef("projects", request.resource.data.projectId)
+        && request.resource.data.operation in ["review_delivery", "review_quote", "review_payment"]
+        && text(request.resource.data.detail, 5, 4000) && request.resource.data.requestedBy == request.auth.uid
+        && request.resource.data.status == "Pendiente" && request.resource.data.createdAt == request.time
+        && request.resource.data.decidedBy == "" && request.resource.data.decidedAt == null;
+      allow update: if canWrite("approvals") && audited("approvals", id)
+        && resource.data.status == "Pendiente" && resource.data.requestedBy != request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "decidedAt", "decidedBy"])
+        && request.resource.data.status in ["Aprobada", "Rechazada"]
+        && request.resource.data.decidedAt == request.time && request.resource.data.decidedBy == request.auth.uid;
+    }
+
+    match /crmConversations/{id} {
+      allow read: if canRead("crm");
+      allow create: if canWrite("crm") && audited("crmConversations", id)
+        && request.resource.data.keys().hasOnly(["source", "channel", "status", "contactName", "email", "phone", "company",
+          "clientId", "subject", "initialMessage", "preview", "assignedTo", "unreadCount", "automationEligible", "createdAt", "updatedAt"])
+        && request.resource.data.source == "manual" && request.resource.data.channel == "internal"
+        && request.resource.data.status == "open" && request.resource.data.unreadCount == 0
         && request.resource.data.automationEligible == false
-        && request.resource.data.externalConversationId == ""
-        && request.resource.data.externalContactId == ""
-        && request.resource.data.createdAt is string
-        && request.resource.data.updatedAt == request.resource.data.createdAt;
+        && text(request.resource.data.contactName, 1, 120) && email(request.resource.data.email)
+        && text(request.resource.data.get("phone", ""), 0, 40) && text(request.resource.data.get("company", ""), 0, 150)
+        && optionalRef("clients", request.resource.data.clientId)
+        && text(request.resource.data.subject, 1, 160) && text(request.resource.data.initialMessage, 1, 4000)
+        && text(request.resource.data.preview, 0, 180) && text(request.resource.data.assignedTo, 0, 160)
+        && text(request.resource.data.createdAt, 20, 35) && request.resource.data.updatedAt == request.resource.data.createdAt;
+      allow update: if canWrite("crm") && audited("crmConversations", id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "assignedTo", "clientId", "preview", "updatedAt", "unreadCount"])
+        && request.resource.data.status in ["new", "open", "pending", "resolved", "archived"]
+        && text(request.resource.data.get("assignedTo", ""), 0, 160)
+        && (request.resource.data.get("clientId", "") == ""
+          || (identifier(request.resource.data.clientId) && existsAfter(workspace("clients", request.resource.data.clientId))))
+        && text(request.resource.data.preview, 0, 180) && text(request.resource.data.updatedAt, 20, 35)
+        && request.resource.data.unreadCount in [0, resource.data.unreadCount];
     }
 
-    match /crmConversations/{conversationId} {
-      allow create: if isValidWebsiteConversation() || isXarconOwner();
-      allow read: if isXarconOwner() || isXarconViewer();
-      allow update, delete: if isXarconOwner();
-    }
-
-    match /crmMessages/{messageId} {
-      allow read: if isXarconOwner() || isXarconViewer();
-      allow write: if isXarconOwner();
-    }
-
-    match /{document=**} {
-      allow read, write: if isXarconOwner();
+    match /crmMessages/{id} {
+      allow read: if canRead("crm");
+      allow create: if canWrite("crm") && audited("crmMessages", id)
+        && request.resource.data.keys().hasOnly(["conversationId", "direction", "channel", "body", "authorName", "deliveryStatus", "createdAt"])
+        && identifier(request.resource.data.conversationId) && exists(/databases/$(database)/documents/crmConversations/$(request.resource.data.conversationId))
+        && request.resource.data.direction == "internal" && request.resource.data.channel == "internal"
+        && request.resource.data.deliveryStatus == "internal" && text(request.resource.data.body, 1, 4000)
+        && text(request.resource.data.authorName, 1, 160) && text(request.resource.data.createdAt, 20, 35);
     }
   }
 }

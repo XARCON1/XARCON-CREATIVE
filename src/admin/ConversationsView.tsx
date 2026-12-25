@@ -13,10 +13,11 @@ import {
   UserPlus,
   UserRound,
 } from "lucide-react";
-import type { CrmConversationStatus } from "./data";
+import type { CrmConversationStatus, CrmMessage } from "./data";
 import { divisionMeta } from "./data";
 import type { ReturnTypeWorkspace } from "./workspaceTypes";
-import { ViewHeader } from "./OperationsViews";
+import { watchMessages } from "./firebaseWorkspace";
+import { ViewHeader, Action, Field, SaveForm, value, writeError } from "./RecordEditor";
 
 const statusLabels: Record<CrmConversationStatus, string> = {
   new: "Nueva",
@@ -33,7 +34,7 @@ export default function ConversationsView({
   workspace: ReturnTypeWorkspace;
   ownerName: string;
 }) {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<"all" | "unread" | "open">("all");
   const [selectedId, setSelectedId] = useState(params.get("focus") || workspace.conversations[0]?.id || "");
@@ -51,14 +52,19 @@ export default function ConversationsView({
   }, [query, scope, workspace.conversations]);
 
   const selected =
-    workspace.conversations.find((item) => item.id === selectedId) ??
+    workspace.conversations.find((item) => item.id === (params.get("focus") || selectedId)) ??
     visible[0] ??
     workspace.conversations[0];
 
-  const messages = selected
-    ? workspace.crmMessages.filter((item) => item.conversationId === selected.id)
-    : [];
-
+  const [thread, setThread] = useState<{ id: string; messages: CrmMessage[] } | null>(null);
+  const [error, setError] = useState("");
+  const [creating, setCreating] = useState(false);
+  const messages = thread && thread.id === selected?.id ? thread.messages : [];
+  useEffect(() => {
+    if (!selected?.id) return;
+    const id = selected.id;
+    return watchMessages(id, (items) => setThread({ id, messages: items }), (cause) => setError(writeError(cause)));
+  }, [selected?.id]);
   const linkedClient = selected?.clientId
     ? workspace.clients.find((item) => item.id === selected.clientId)
     : workspace.clients.find(
@@ -71,20 +77,24 @@ export default function ConversationsView({
     }
   }, [selectedId, workspace.conversations]);
 
-  useEffect(() => {
-    if (workspace.canWrite && selected?.unreadCount) {
-      void workspace.markConversationRead(selected.id);
-    }
-  }, [selected?.id, workspace.canWrite]);
-
   const saveNote = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selected) return;
-    const form = new FormData(event.currentTarget);
-    const body = String(form.get("body") || "").trim();
+    const element = event.currentTarget;
+    const body = value(new FormData(element), "body");
     if (!body) return;
-    await workspace.addConversationNote(selected.id, body, ownerName || "Owner XARCON");
-    event.currentTarget.reset();
+    const button = element.querySelector("button");
+    if (button?.disabled) return;
+    if (button) button.disabled = true;
+    try {
+      setError("");
+      await workspace.addConversationNote(selected.id, body, ownerName);
+      element.reset();
+    } catch (cause) {
+      setError(writeError(cause));
+    } finally {
+      if (button) button.disabled = false;
+    }
   };
 
   const createOrLinkClient = async () => {
@@ -94,18 +104,7 @@ export default function ConversationsView({
       return;
     }
 
-    const client = await workspace.addClient({
-      name: selected.contactName,
-      company: selected.company || undefined,
-      phone: selected.phone || "—",
-      email: selected.email,
-      location: "Nicaragua",
-      division: "creative",
-      type: selected.company ? "Empresa" : "Particular",
-      status: "Prospecto",
-      nextAction: "Dar seguimiento a conversación CRM",
-    });
-    await workspace.linkConversationToClient(selected.id, client.id);
+    await workspace.createClientFromConversation(selected.id);
   };
 
   const unread = workspace.conversations.reduce((sum, item) => sum + item.unreadCount, 0);
@@ -115,8 +114,28 @@ export default function ConversationsView({
       <ViewHeader
         kicker="CRM / CONVERSACIONES"
         title="Cada contacto entra en un solo hilo."
-        description="Formularios web hoy; WhatsApp, correo y automatizaciones después, sobre la misma bandeja."
+        description="Da seguimiento a las consultas web y registra conversaciones manuales."
+        action={workspace.canWrite && <button className="hq-primary-button" onClick={() => setCreating(true)}>Nueva conversación</button>}
       />
+      {error && <p role="alert" className="hq-danger-text">{error}</p>}
+      {creating && <SaveForm cancel={() => setCreating(false)} run={async (form) => {
+        const now = new Date().toISOString();
+        const message = value(form, "message");
+        const created = await workspace.createRecord("conversations", {
+          source: "manual", channel: "internal", status: "open", contactName: value(form, "name"),
+          email: value(form, "email").toLowerCase(), clientId: "", subject: value(form, "subject"),
+          initialMessage: message, preview: message.slice(0, 180), assignedTo: "", unreadCount: 0,
+          automationEligible: false, createdAt: now, updatedAt: now,
+        });
+        setSelectedId(created.id);
+        setParams({ focus: created.id });
+        setCreating(false);
+      }}>
+        <Field name="name" label="Nombre" max={120} /><Field name="email" label="Correo" type="email" max={200} />
+        <Field name="subject" label="Asunto" /><Field name="message" label="Mensaje" type="textarea" max={4000} />
+      </SaveForm>}
+      {workspace.canWrite && selected && selected.unreadCount > 0 && <Action run={() => workspace.markConversationRead(selected.id)}>Marcar conversación como leída</Action>}
+
 
       <section className="hq-crm-layout">
         <aside className="hq-crm-inbox">
@@ -161,7 +180,7 @@ export default function ConversationsView({
               <button
                 key={item.id}
                 className={selected?.id === item.id ? "active" : ""}
-                onClick={() => setSelectedId(item.id)}
+                onClick={() => { setSelectedId(item.id); setParams({ focus: item.id }); }}
               >
                 <span className="hq-record-avatar">
                   {item.contactName.slice(0, 2).toUpperCase()}
@@ -288,7 +307,7 @@ export default function ConversationsView({
                 <span><Clock3 size={15} /> {statusLabels[selected.status]}</span>
               </div>
 
-              <button className="hq-primary-button" disabled={!workspace.canWrite} onClick={() => void createOrLinkClient()}>
+              <button className="hq-primary-button" disabled={!workspace.canWrite} onClick={() => void createOrLinkClient().catch((cause) => setError(writeError(cause)))}>
                 {linkedClient ? <CheckCircle2 size={15} /> : <UserPlus size={15} />}
                 {linkedClient ? "Vincular al cliente existente" : "Convertir en cliente"}
               </button>

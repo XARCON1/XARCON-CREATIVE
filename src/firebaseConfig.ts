@@ -9,4 +9,3 @@ export const XARCON_FIREBASE_CONFIG = {
 } as const;
 
 export const XARCON_FIREBASE_APP_NAME = "xarcon-admin";
-export const XARCON_FIREBASE_PUBLIC_APP_NAME = "xarcon-public";

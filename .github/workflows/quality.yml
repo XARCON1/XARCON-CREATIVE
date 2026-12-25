@@ -26,6 +26,15 @@ jobs:
       - name: Typecheck and build
         run: npm run build
 
+      - name: Setup Java for Firebase Emulator Suite
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Check Firestore, Storage and contact API
+        run: npx --yes firebase-tools@15.2.1 emulators:exec --only firestore,storage --project demo-xarcon "npm run check:hq"
+
       - name: Verify Commander Entorno
         env:
           ENTORNO_QA_DIR: ${{ runner.temp }}/entorno-qa
