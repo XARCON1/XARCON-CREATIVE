@@ -2,15 +2,38 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    function isXarconOwner() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email == "norvingarcia220@gmail.com"
+    function verifiedGoogle() {
+      return request.auth != null && request.auth.token.email_verified == true
         && request.auth.token.firebase.sign_in_provider == "google.com";
     }
 
-    match /{allPaths=**} {
-      allow read, write: if isXarconOwner();
+    function owner() {
+      return verifiedGoogle() && request.auth.token.email == "norvingarcia220@gmail.com";
+    }
+
+    function documentPermission(write) {
+      let membership = /databases/(default)/documents/adminMembers/$(request.auth.token.email.lower());
+      let member = firestore.get(membership).data;
+      return firestore.exists(membership) && member.get("active", true) == true && member.role in ["viewer", "staff"]
+        && ((!write && "documents" in member.get("read", []))
+          || (member.role == "staff" && "documents" in member.get("write", [])));
+    }
+
+    match /hq-files/{uid}/{fileId} {
+      allow get: if owner() || (verifiedGoogle() && documentPermission(false));
+      allow create: if verifiedGoogle() && request.auth.uid == uid
+        && (owner() || documentPermission(true)) && fileId.matches("^[A-Za-z0-9_-]{1,120}$")
+        && request.resource.size > 0 && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType in ["application/pdf", "image/jpeg", "image/png", "image/webp",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"];
+      allow delete: if verifiedGoogle() && request.auth.uid == uid
+        && (owner() || documentPermission(true))
+        && !firestore.exists(/databases/(default)/documents/workspaces/xarcon/documents/$(fileId));
+    }
+
+    match /{first}/{rest=**} {
+      allow read: if first != "hq-files" && owner();
     }
   }
 }

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { ArrowUpRight, Check, ChevronRight, Crosshair, Pause, Play, Send, ShieldCheck, X } from "lucide-react";
 import { useOperations } from "../Operations";
 import { department, flow } from "../departments";
@@ -22,6 +23,7 @@ export function AgentPanel({selection,follow,room}:{selection:Selection;follow()
 }
 export function MissionPanel({onStage}:{onStage(s:Selection):void}) {
   const op=useOperations(),m=op.mission;
+  if (!import.meta.env.DEV) return <><h2>Revisiones operativas</h2><Link to="/admin/approvals">Abrir solicitudes y decisiones</Link></>;
   const pct=m?Math.round((m.step+m.elapsed/STAGE_MS)/flow.length*100):0;
   return <>
     <h2>{m && m.phase!=="done"?"Misión en curso":"Misiones"}</h2>

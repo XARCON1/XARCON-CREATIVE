@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ArrowRight, LoaderCircle, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Symbol } from "../components/Logo";
@@ -7,17 +7,11 @@ import AdminShell from "./AdminShell";
 import DashboardView from "./DashboardView";
 import ConversationsView from "./ConversationsView";
 import { ClientsView, ProjectsView, TasksView } from "./OperationsViews";
-import {
-  CalendarView,
-  DocumentsView,
-  FinanceView,
-  MarketingView,
-  QuotesView,
-  ReceivablesView,
-  SalesView,
-  SettingsView,
-  TeamView,
-} from "./BusinessViews";
+import { CalendarView, SalesView, SettingsView } from "./BusinessViews";
+import { AccountsView, FinanceView, SubscriptionsView } from "./FinancialViews";
+import { ApprovalsView, AuditView, CatalogView, DocumentsView, NoticesView, QuotesView, SupportView, TeamView } from "./EnterpriseViews";
+import type { Module } from "./access";
+import type { ReturnTypeWorkspace } from "./workspaceTypes";
 import {
   observeAdminAuth,
   signInAdminWithGoogle,
@@ -36,7 +30,7 @@ export default function AdminApp() {
   const [auth, setAuth] = useState<AuthState>("checking");
   const [identity, setIdentity] = useState<AdminIdentity | null>(null);
   const [error, setError] = useState("");
-  const workspace = useWorkspace(auth === "authenticated" && Boolean(identity), auth === "authenticated" && identity?.role === "owner");
+  const workspace = useWorkspace(auth === "authenticated" ? identity : null);
 
   useEffect(() => {
     let active = true;
@@ -92,11 +86,7 @@ export default function AdminApp() {
     setAuth("signing-in");
 
     try {
-      const user = await signInAdminWithGoogle();
-      if (user) {
-        setIdentity(user);
-        setAuth("authenticated");
-      }
+      await signInAdminWithGoogle();
     } catch (loginError) {
       const code =
         typeof loginError === "object" && loginError && "code" in loginError
@@ -187,8 +177,15 @@ export default function AdminApp() {
     );
   }
 
-  if (pathname === "/admin/commander" || pathname.startsWith("/admin/commander/")) {
-    return <Suspense fallback={<div className="hq-auth-screen"><LoaderCircle className="spin" size={26} /></div>}><Commander workspace={workspace} /></Suspense>;
+  const restricted = <p className="hq-empty-state" role="status">Tu cuenta no tiene acceso a este módulo.</p>;
+  const route = (permission: Module, view: (scope: ReturnTypeWorkspace) => ReactNode) =>
+    workspace.canRead(permission) ? view({ ...workspace, canWrite: workspace.allowsWrite(permission) }) : restricted;
+  const approvals = workspace.canRead("commander") || workspace.canRead("approvals");
+
+  if ((pathname === "/admin/commander" || pathname === "/admin/commander/entorno") && workspace.canRead("commander")) {
+    return <Suspense fallback={<div className="hq-auth-screen"><LoaderCircle className="spin" size={26} /></div>}>
+      <Commander workspace={{ ...workspace, canWrite: false }} />
+    </Suspense>;
   }
 
   return (
@@ -196,21 +193,27 @@ export default function AdminApp() {
       <Routes>
         <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="/admin/dashboard" element={<DashboardView workspace={workspace} />} />
-        <Route path="/admin/conversations" element={<ConversationsView workspace={workspace} ownerName={identity.displayName} />} />
-        <Route path="/admin/clients" element={<ClientsView workspace={workspace} />} />
-        <Route path="/admin/clients/:id" element={<ClientsView workspace={workspace} />} />
-        <Route path="/admin/projects" element={<ProjectsView workspace={workspace} />} />
-        <Route path="/admin/projects/:id" element={<ProjectsView workspace={workspace} />} />
-        <Route path="/admin/finance" element={<FinanceView workspace={workspace} />} />
-        <Route path="/admin/receivables" element={<ReceivablesView workspace={workspace} />} />
-        <Route path="/admin/sales" element={<SalesView workspace={workspace} />} />
-        <Route path="/admin/quotes" element={<QuotesView />} />
-        <Route path="/admin/tasks" element={<TasksView workspace={workspace} />} />
+        <Route path="/admin/conversations" element={route("crm", (scope) => <ConversationsView workspace={scope} ownerName={identity.displayName} />)} />
+        <Route path="/admin/clients/:id?" element={route("crm", (scope) => <ClientsView workspace={scope} />)} />
+        <Route path="/admin/projects/:id?" element={route("projects", (scope) => <ProjectsView workspace={scope} />)} />
+        <Route path="/admin/finance" element={route("finance", (scope) => <FinanceView workspace={scope} />)} />
+        <Route path="/admin/receivables" element={route("finance", (scope) => <AccountsView workspace={scope} kind="receivables" />)} />
+        <Route path="/admin/payables" element={route("finance", (scope) => <AccountsView workspace={scope} kind="payables" />)} />
+        <Route path="/admin/subscriptions" element={route("finance", (scope) => <SubscriptionsView workspace={scope} />)} />
+        <Route path="/admin/sales" element={route("sales", (scope) => <SalesView workspace={scope} />)} />
+        <Route path="/admin/quotes" element={route("sales", (scope) => <QuotesView workspace={scope} />)} />
+        <Route path="/admin/tasks" element={route("tasks", (scope) => <TasksView workspace={scope} />)} />
         <Route path="/admin/calendar" element={<CalendarView workspace={workspace} />} />
-        <Route path="/admin/documents" element={<DocumentsView />} />
-        <Route path="/admin/marketing" element={<MarketingView />} />
-        <Route path="/admin/team" element={<TeamView />} />
+        <Route path="/admin/documents" element={route("documents", (scope) => <DocumentsView workspace={scope} />)} />
+        <Route path="/admin/catalog" element={route("catalog", (scope) => <CatalogView workspace={scope} />)} />
+        <Route path="/admin/support" element={route("support", (scope) => <SupportView workspace={scope} />)} />
+        <Route path="/admin/notices" element={route("notifications", (scope) => <NoticesView workspace={scope} />)} />
+        <Route path="/admin/audit" element={route("audit", (scope) => <AuditView workspace={scope} />)} />
+        <Route path="/admin/approvals" element={approvals ? <ApprovalsView workspace={workspace} /> : restricted} />
+        <Route path="/admin/commander/*" element={restricted} />
+        <Route path="/admin/team" element={identity.role === "owner" ? <TeamView workspace={workspace} /> : restricted} />
         <Route path="/admin/settings" element={<SettingsView workspace={workspace} />} />
+        <Route path="/admin/marketing" element={<Navigate to="/admin/catalog" replace />} />
         <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
       </Routes>
     </AdminShell>

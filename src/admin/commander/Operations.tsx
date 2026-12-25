@@ -4,9 +4,12 @@ import { demo, departments, flow } from "./departments";
 import { initialState, reduceOperation } from "./engine";
 
 function useSimulation(workspace: ReturnTypeWorkspace) {
-  const [engine, dispatch] = useReducer(reduceOperation, undefined, () => initialState(Date.now()));
-  const [source, setSource] = useState<"demo" | "workspace">("demo");
-  const [choice, chooseProject] = useState<string>(demo[0].id);
+  const [engine, dispatch] = useReducer(reduceOperation, undefined, () => {
+    const state = initialState(Date.now());
+    return import.meta.env.DEV ? state : { ...state, logs: [], sequence: 0 };
+  });
+  const [source, setSource] = useState<"demo" | "workspace">(import.meta.env.DEV ? "demo" : "workspace");
+  const [choice, chooseProject] = useState<string>("");
   const [objective, setObjective] = useState("");
   const projects = useMemo(() => source === "demo" ? demo : workspace.projects.map(p => ({ id:p.id, name:p.name, status:String(p.status) })), [source, workspace.projects]);
   const project = projects.find(p => p.id === choice) ?? projects[0];
@@ -25,7 +28,7 @@ function useSimulation(workspace: ReturnTypeWorkspace) {
   return {
     canWrite: workspace.canWrite,
     engine, mission, paused, busy, active, completed, logs, projects, source, project, projectId:project?.id ?? "", chooseProject, objective, setObjective,
-    changeSource(value: "demo" | "workspace") { if (!busy) { setSource(value); chooseProject(value === "demo" ? demo[0].id : workspace.projects[0]?.id ?? ""); } },
+    changeSource(value: "demo" | "workspace") { if (import.meta.env.DEV && !busy) { setSource(value); chooseProject(value === "demo" ? demo[0].id : workspace.projects[0]?.id ?? ""); } },
     start() { if (workspace.canWrite && project && objective.trim() && !busy) dispatch({ type:"start", project, objective, now:Date.now() }); },
     togglePause() { if (workspace.canWrite) dispatch({ type:"pause", now:Date.now() }); },
     cancel() { if (workspace.canWrite) dispatch({ type:"cancel", now:Date.now() }); },

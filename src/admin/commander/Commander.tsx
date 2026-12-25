@@ -18,7 +18,8 @@ export default function Commander({workspace}:{workspace:ReturnTypeWorkspace}) {
     <AdminBackdrop />
     <header className="xc-head">
       <div className="xc-brand"><div className="xc-mark"><Command size={25}/></div><div><strong>XARCON<span> / </span></strong><small>COMMANDER</small></div></div>
-      <div className="xc-head-mid"><span className="xc-dot"/> Entorno de simulación <i/> <span>Control ejecutivo</span></div>
+      <div className="xc-head-mid"><span className="xc-dot"/> Entorno corporativo <i/> <span>Control ejecutivo</span></div>
+      <Link className="xc-back" to="/admin/approvals"><ShieldCheck size={16}/> Revisiones operativas</Link>
       <Link className="xc-back" to="/admin/dashboard"><ArrowLeft size={16}/> <span>Volver a HQ</span></Link>
     </header>
     <div className="xc-body">
@@ -33,7 +34,7 @@ export default function Commander({workspace}:{workspace:ReturnTypeWorkspace}) {
         <div className="xc-rail-bottom"><ShieldCheck size={19}/><div><b>Control humano</b><small>Sin acciones externas</small></div></div>
       </aside>
       <main className="xc-main">
-        <div className="xc-intro"><div><div className="xc-eyebrow">XARCON INTELLIGENCE SYSTEM / 01</div><h1>Centro de mando<span>.</span></h1><p>Una empresa. Una red de inteligencia.</p></div><div className="xc-tag"><Radio size={16}/> SIMULATION MODE</div></div>
+        <div className="xc-intro"><div><div className="xc-eyebrow">XARCON INTELLIGENCE SYSTEM / 01</div><h1>Centro de mando<span>.</span></h1><p>Una empresa. Una red de inteligencia.</p></div><div className="xc-tag"><Radio size={16}/> MAPA OPERATIVO</div></div>
         <div className="xc-metrics">
           {[["Departamentos",String(departments.length),Workflow],["Agentes activos",active&&!paused?"01":"00",Bot],["Avance",Math.round(completed/flow.length*100)+"%",Activity],["Aprobaciones",mission?.phase==="review"?"01":"00",ShieldCheck]].map(([label,value,Icon])=>{const MetricIcon=Icon as typeof Activity;return <div className="xc-metric" key={String(label)}><MetricIcon size={18}/><span>{String(label)}</span><strong>{String(value)}</strong></div>})}
         </div>
@@ -54,10 +55,10 @@ export default function Commander({workspace}:{workspace:ReturnTypeWorkspace}) {
             <div className="xc-network-foot"><span><i/> Agentes disponibles</span><span><i className="active"/> Flujo simulado</span><span>Selecciona un departamento</span></div>
           </> : tab==="pipeline" ? <><div className="xc-section-head"><div><b>Cadena de ejecución</b><small>{mission?.projectName || "Sin misión iniciada"}</small></div><GitBranch size={20}/></div><div className="xc-pipeline">{flow.map((id,i)=>{const d=departments.find(item=>item.id===id)!; return <div className="xc-flow-row" key={id}><span className="xc-flow-index">{String(i+1).padStart(2,"0")}</span><d.icon size={22} style={{color:d.color}}/><div><b>{d.title} · {d.agent}</b><small>{d.actions.join(" → ")}</small></div><span className="xc-flow-state">{i<completed?<Check size={19}/>:active===id?paused?"Pausa":"En ejecución":"Pendiente"}</span></div>})}</div></> : <><div className="xc-section-head"><div><b>Registro de eventos</b><small>Eventos locales · no auditoría productiva</small></div><Activity size={20}/></div><div className="xc-all-logs">{logs.map(e=><div key={e.id}><time>{e.time}</time><b>{e.agent}</b><span>{e.message}</span></div>)}</div></>}
         </div>
-        <section className="xc-command"><div className="xc-section-head"><div><b><Command size={17}/> Nueva misión</b><small>{workspace.canWrite ? "Proyecto + objetivo · ejecución de prueba" : "Modo consulta · ejecución deshabilitada"}</small></div><div className="xc-switch"><button disabled={busy} className={source==="demo"?"on":""} onClick={()=>changeSource("demo")}>Demo</button><button disabled={busy} className={source==="workspace"?"on":""} onClick={()=>changeSource("workspace")}>Proyectos HQ</button></div></div>
+        {import.meta.env.DEV && <section className="xc-command"><div className="xc-section-head"><div><b><Command size={17}/> Nueva misión</b><small>{workspace.canWrite ? "Proyecto + objetivo · ejecución de prueba" : "Modo consulta · ejecución deshabilitada"}</small></div><div className="xc-switch"><button disabled={busy} className={source==="demo"?"on":""} onClick={()=>changeSource("demo")}>Demo</button><button disabled={busy} className={source==="workspace"?"on":""} onClick={()=>changeSource("workspace")}>Proyectos HQ</button></div></div>
           <div className="xc-form"><select aria-label="Proyecto" disabled={busy} value={projectId} onChange={e=>setProjectId(e.target.value)}><option value="">Seleccionar proyecto</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name} · {p.status}</option>)}</select><input aria-label="Objetivo de misión" disabled={!workspace.canWrite || busy} value={objective} onChange={e=>setObjective(e.target.value)} placeholder="Define un objetivo de ejecución…" onKeyDown={e=>{if(e.key==="Enter")start()}}/><button className="xc-primary" disabled={!workspace.canWrite||!project||!objective.trim()||busy} onClick={start}><Send size={17}/> Ejecutar</button></div>
           {source==="workspace"&&<small className="xc-source">Workspace: {workspace.connection==="live"?"conectado":workspace.connection} · {projects.length} proyectos · solo lectura</small>}
-        </section>
+        </section>}
       </main>
       <aside className="xc-inspector">
         <div className="xc-eyebrow">INSPECTOR / AGENTE</div>
@@ -76,7 +77,7 @@ export default function Commander({workspace}:{workspace:ReturnTypeWorkspace}) {
         <div className="xc-mini-logs">{logs.slice(0,5).map(e=><div key={e.id}><i/><span><b>{e.agent}</b><small>{e.message}</small><time>{e.time}</time></span></div>)}</div>
       </aside>
     </div>
-    <footer className="xc-footer"><span>XARCON / COMMANDER — V0.1</span><span><span className="xc-dot"/> SIMULACIÓN · NO SE EJECUTAN AGENTES REALES</span><span>CONTROL PRIVADO</span></footer>
+    <footer className="xc-footer"><span>XARCON / COMMANDER — V0.1</span><span><span className="xc-dot"/> MAPA DE DEPARTAMENTOS</span><span>CONTROL PRIVADO</span></footer>
   </div>;
 }
 
