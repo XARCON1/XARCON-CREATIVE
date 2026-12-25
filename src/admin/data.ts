@@ -156,7 +156,7 @@ export const divisionMeta: Record<Division, { label: string; short: string }> = 
 };
 
 export const formatMoney = (value: number, currency = "USD") =>
-  new Intl.NumberFormat("es-NI", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
+  new Intl.NumberFormat("es-NI", { style: "currency", currency, maximumFractionDigits: 2 }).format(value);
 
 export const daysFrom = (date: string) => {
   const diff = Date.now() - new Date(date + "T12:00:00").getTime();
