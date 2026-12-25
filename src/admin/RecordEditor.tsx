@@ -37,7 +37,7 @@ export function Field({ name, label, options, type = "text", initial, optional =
   name: string; label: string; options?: Option[]; type?: string; initial?: string | number; optional?: boolean; max?: number; disabled?: boolean;
 }) {
   return <label><span>{label}</span>
-    {options ? <select name={name} defaultValue={initial ?? ""} required={!optional} disabled={disabled}>
+    {options ? <select name={name} aria-label={label} defaultValue={initial ?? ""} required={!optional} disabled={disabled}>
       <option value="">{optional ? "Sin asignar" : "Selecciona"}</option>
       {options.map((entry) => <option key={entry.value} value={entry.value}>{entry.label}</option>)}
     </select> : type === "textarea" ?
