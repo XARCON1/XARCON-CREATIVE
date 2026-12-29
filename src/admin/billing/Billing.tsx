@@ -1,3 +1,4 @@
+import InvoiceArchive from "./InvoiceArchive";
 import { useState, useRef, useEffect } from "react";
 import { Download, Plus, Maximize2 } from "lucide-react";
 import type { ReturnTypeWorkspace } from "../workspaceTypes";
@@ -132,6 +133,7 @@ export default function Billing({
           </button>
         }
       />
+      <InvoiceArchive workspace={w} invoice={d} />
       <div className="xt-bill">
         <form
           autoComplete="off"
@@ -291,8 +293,8 @@ export default function Billing({
               warning ||
               error ||
               (saved
-                ? "Descarga iniciada. Usá «Nueva factura» para el siguiente pago."
-                : "El PDF se genera aquí. No se registra un ingreso ni se guarda una copia en el panel.")}
+                ? "Descarga iniciada. Para archivarla, usá «Subir factura»."
+                : "Descargar no registra ingresos. Para guardar una copia, usá «Subir factura».")}
           </small>
         </aside>
         <dialog ref={dialog}>
