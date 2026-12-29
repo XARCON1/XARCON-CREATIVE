@@ -10,6 +10,7 @@ import {
   CircleDollarSign,
   Command,
   FileText,
+  ReceiptText,
   FolderKanban,
   LayoutDashboard,
   LogOut,
@@ -60,6 +61,7 @@ const navGroups = [
     label: "NEGOCIO",
     items: [
       ["/admin/finance", "Finanzas", CircleDollarSign],
+      ["/admin/facturacion", "Facturación", ReceiptText],
       ["/admin/receivables", "Cobros", BadgeDollarSign],
       ["/admin/payables", "Pagos", WalletCards],
       ["/admin/subscriptions", "Suscripciones", BadgeDollarSign],
@@ -102,6 +104,7 @@ export default function AdminShell({ children, identity, workspace, workspaceSta
   const navigate = useNavigate();
 
   const show = (path: string) => {
+    if (path === "/admin/facturacion") return workspace.canRead("finance") && workspace.allowsWrite("finance");
     if (path === "/admin/team") return identity.role === "owner";
     if (path === "/admin/approvals") return workspace.canRead("commander") || workspace.canRead("approvals");
     return !navPermission[path] || workspace.canRead(navPermission[path]);

@@ -21,6 +21,7 @@ import {
 import { useWorkspace } from "./useWorkspace";
 import AdminBackdrop from "./AdminBackdrop";
 
+const Billing = lazy(() => import("./billing/Billing"));
 const Commander = lazy(() => import("./commander/CommanderRoutes"));
 
 type AuthState = "checking" | "authenticated" | "unauthenticated" | "unconfigured" | "signing-in";
@@ -197,6 +198,7 @@ export default function AdminApp() {
         <Route path="/admin/clients/:id?" element={route("crm", (scope) => <ClientsView workspace={scope} />)} />
         <Route path="/admin/projects/:id?" element={route("projects", (scope) => <ProjectsView workspace={scope} />)} />
         <Route path="/admin/finance" element={route("finance", (scope) => <FinanceView workspace={scope} />)} />
+        <Route path="/admin/facturacion" element={route("finance", (scope) => scope.canWrite ? <Suspense fallback={<p>Cargando facturación…</p>}><Billing workspace={scope} /></Suspense> : restricted)} />
         <Route path="/admin/receivables" element={route("finance", (scope) => <AccountsView workspace={scope} kind="receivables" />)} />
         <Route path="/admin/payables" element={route("finance", (scope) => <AccountsView workspace={scope} kind="payables" />)} />
         <Route path="/admin/subscriptions" element={route("finance", (scope) => <SubscriptionsView workspace={scope} />)} />
